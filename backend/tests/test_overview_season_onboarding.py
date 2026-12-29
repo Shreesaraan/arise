@@ -1,0 +1,217 @@
+from datetime import datetime, timedelta, timezone
+import jwt
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app.core.config import get_settings
+from app.core.progression import (
+    BONUS_MEMBERSHIP_DAYS,
+    FINANCE_DAILY_XP_CAP,
+    resolve_seasonal_rank,
+)
+from app.db.session import Base, get_db
+from app.main import app
+from app.models.season import SeasonalTask
+from app.models.user import User
+from app.services.season_xp import evaluate_and_rollover_season
+
+TEST_JWT_SECRET = "test-arise-super-secret-jwt-key-32-chars"
+
+
+@pytest.fixture()
+def test_ctx(monkeypatch):
+    monkeypatch.setenv("SUPABASE_JWT_SECRET", TEST_JWT_SECRET)
+    monkeypatch.setenv("APP_ENV", "test")
+    get_settings.cache_clear()
+
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    Base.metadata.create_all(bind=engine)
+
+    def override_get_db():
+        db = TestingSessionLocal()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override_get_db
+    with TestClient(app) as tc:
+        yield tc, TestingSessionLocal
+    app.dependency_overrides.clear()
+    get_settings.cache_clear()
+
+
+def make_jwt(sub: str, email: str, name: str) -> str:
+    return jwt.encode(
+        {
+            "sub": sub,
+            "email": email,
+            "aud": "authenticated",
+            "app_metadata": {"provider": "google"},
+            "user_metadata": {"full_name": name},
+        },
+        TEST_JWT_SECRET,
+        algorithm="HS256",
+    )
+
+
+def test_onboarding_unique_user_id_and_free_trial(test_ctx):
+    client, _ = test_ctx
+    t1 = make_jwt("uid-1", "kavin@gmail.com", "Kavin")
+    t2 = make_jwt("uid-2", "arjun@gmail.com", "Arjun")
+
+    # New Gmail login -> onboarding_completed=False
+    s1 = client.post("/api/v1/auth/session", headers={"Authorization": f"Bearer {t1}"}).json()
+    assert s1["is_returning_user"] is False
+    assert s1["profile"]["onboarding_completed"] is False
+
+    # Claim unique user_id + dob + city -> grants 30-day free trial
+    ob = client.post(
+        "/api/v1/users/me/onboarding",
+        headers={"Authorization": f"Bearer {t1}"},
+        json={
+            "name": "Kavin Sundaram",
+            "user_id_tag": "kavin_01",
+            "dob": "2002-05-14",
+            "city": "Chennai",
+        },
+    )
+    assert ob.status_code == 200
+    data = ob.json()
+    assert data["is_returning_user"] is True
+    assert data["profile"]["user_id_tag"] == "kavin_01"
+    assert data["profile"]["membership"]["subscription_plan"] == "Free"
+
+    # Same Gmail cannot claim a second user_id
+    dup_same = client.post(
+        "/api/v1/users/me/onboarding",
+        headers={"Authorization": f"Bearer {t1}"},
+        json={"name": "Kavin", "user_id_tag": "kavin_02", "dob": "2002-05-14", "city": "Chennai"},
+    )
+    assert dup_same.status_code == 409
+
+    # Second Gmail cannot claim kavin_01
+    dup_other = client.post(
+        "/api/v1/users/me/onboarding",
+        headers={"Authorization": f"Bearer {t2}"},
+        json={"name": "Arjun", "user_id_tag": "kavin_01", "dob": "2001-01-01", "city": "Madurai"},
+    )
+    assert dup_other.status_code == 409
+
+
+def test_finance_xp_daily_cap_vs_unrestricted_habits_and_reversal(test_ctx):
+    client, _ = test_ctx
+    t1 = make_jwt("uid-xp", "xp@gmail.com", "XP Tester")
+
+    dash = client.get("/api/v1/overview", headers={"Authorization": f"Bearer {t1}"}).json()
+    assert len(dash["seasonal_tasks"]) == 8
+    assert len(dash["habits"]) == 5
+
+    # Finance allows first entry up to daily cap, blocks extra XP on same day
+    f1 = client.post(
+        "/api/v1/overview/xp/finance-award",
+        headers={"Authorization": f"Bearer {t1}"},
+        json={"entry_ref": "tx-1", "xp_amount": 25},
+    ).json()
+    f2 = client.post(
+        "/api/v1/overview/xp/finance-award",
+        headers={"Authorization": f"Bearer {t1}"},
+        json={"entry_ref": "tx-2", "xp_amount": 25},
+    ).json()
+    assert f1["granted_xp"] == FINANCE_DAILY_XP_CAP
+    assert f2["granted_xp"] == 0
+    assert f2["capped"] is True
+
+    # Adding unlimited habits + toggling grants XP and cleanly reverses on uncheck
+    for idx in range(3):
+        res = client.post(
+            "/api/v1/overview/habits",
+            headers={"Authorization": f"Bearer {t1}"},
+            json={"title": f"Extra Habit {idx}", "category": "Mind", "xp_reward": 30, "attribute_key": "focus"},
+        )
+        assert res.status_code == 201
+        habits = res.json()["habits"]
+        new_h = habits[-1]
+        toggled = client.post(
+            f"/api/v1/overview/habits/{new_h['id']}/toggle",
+            headers={"Authorization": f"Bearer {t1}"},
+        ).json()
+        assert toggled["hydration"]["profile"]["xp"] > dash["hydration"]["profile"]["xp"]
+
+    # Uncheck first habit restores XP back cleanly
+    last_habit = toggled["habits"][-1]
+    xp_before_uncheck = toggled["hydration"]["profile"]["xp"]
+    after_uncheck = client.post(
+        f"/api/v1/overview/habits/{last_habit['id']}/toggle",
+        headers={"Authorization": f"Bearer {t1}"},
+    ).json()
+    assert after_uncheck["hydration"]["profile"]["xp"] == xp_before_uncheck - 30
+
+
+def test_season_rank_resets_and_three_consecutive_80pct_grants_30_days(test_ctx):
+    client, SessionLocal = test_ctx
+    t1 = make_jwt("uid-season", "season@gmail.com", "Season Player")
+    client.post(
+        "/api/v1/users/me/onboarding",
+        headers={"Authorization": f"Bearer {t1}"},
+        json={"name": "Season Player", "user_id_tag": "season_hero", "dob": "2000-08-10", "city": "Coimbatore"},
+    )
+
+    # Verify 6 ranks x 5 levels resolution
+    r1 = resolve_seasonal_rank(0)
+    r6 = resolve_seasonal_rank(100_000)
+    assert (r1["rank_number"], r1["sub_level"]) == (1, 1)
+    assert (r6["rank_number"], r6["sub_level"]) == (6, 5)
+
+    # Simulate 3 consecutive seasons with >=80% tasks (7/8 tasks)
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.email == "season@gmail.com").first()
+        user.profile.xp = 2500
+        user.profile.season_xp = 1200
+        initial_expiry = user.profile.membership_expires_at or datetime.now(timezone.utc)
+        if initial_expiry.tzinfo is None:
+            initial_expiry = initial_expiry.replace(tzinfo=timezone.utc)
+
+        for idx, next_code in enumerate(["2027-S1", "2027-S2", "2027-S3"]):
+            cur_code = user.profile.active_season_code
+            tasks = (
+                db.query(SeasonalTask)
+                .filter(SeasonalTask.user_id == user.id, SeasonalTask.season_code == cur_code)
+                .all()
+            )
+            if not tasks:
+                for n in range(8):
+                    t = SeasonalTask(
+                        user_id=user.id,
+                        season_code=cur_code,
+                        title=f"T{n}",
+                        category="Fitness",
+                        completed=(n < 7),
+                    )
+                    db.add(t)
+                db.flush()
+            else:
+                for n, t in enumerate(tasks):
+                    t.completed = n < 7
+
+            evaluate_and_rollover_season(db, user, next_code, datetime.now(timezone.utc))
+            # Seasonal rank resets to 1 each season, lifetime XP stays 2500
+            assert user.profile.season_xp == 0
+            assert user.profile.xp == 2500
+
+        db.commit()
+        db.refresh(user)
+        new_expiry = user.profile.membership_expires_at
+        if new_expiry.tzinfo is None:
+            new_expiry = new_expiry.replace(tzinfo=timezone.utc)
+        assert user.profile.bonus_months_earned == 1
+        assert user.profile.consecutive_80pct_seasons == 0
+        assert (new_expiry - initial_expiry).days >= BONUS_MEMBERSHIP_DAYS - 1
