@@ -1,7 +1,7 @@
 # ARISE — Production Deployment Guide (Free Tier)
 
 Stack:
-- **Frontend:** Next.js 15 static export (`frontend/out/`) on **Firebase Hosting** (`https://<FIREBASE_PROJECT_ID>.web.app` — Free Spark plan)
+- **Frontend:** Next.js 15 static export (`frontend/out/`) on **Firebase Hosting** (`https://lets-arise.web.app` — Free Spark plan, project `arise-42a91`)
 - **Backend:** FastAPI on **Render** (`backend/Dockerfile` + `render.yaml` — Free plan)
 - **Database & Auth:** **Supabase** (Postgres + Auth — Free plan)
 
@@ -30,8 +30,8 @@ Deploy the backend first so you have your live `https://<your-backend>.onrender.
    - `DATABASE_URL` = `<Supabase Postgres URI — use Supabase Session Pooler URI if IPv4 is needed>`
    - `SUPABASE_URL` = `https://hiosiwoezbzrkkooqnad.supabase.co`
    - `SUPABASE_JWT_SECRET` = `<your Supabase JWT secret>`
-   - `FRONTEND_URL` = `https://<FIREBASE_PROJECT_ID>.web.app`
-   - `CORS_ORIGINS` = `https://<FIREBASE_PROJECT_ID>.web.app`
+   - `FRONTEND_URL` = `https://lets-arise.web.app`
+   - `CORS_ORIGINS` = `https://lets-arise.web.app`
    - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` *(optional backend fallback)*
    - `GOOGLE_REDIRECT_URI` = `https://<your-backend>.onrender.com/api/v1/auth/google/callback`
    - `STRAVA_CLIENT_ID` / `STRAVA_CLIENT_SECRET`
@@ -49,25 +49,25 @@ Because Firebase Hosting serves a static export (`frontend/out/`), `NEXT_PUBLIC_
    $env:NEXT_PUBLIC_API_URL = "https://<your-backend>.onrender.com"
    npx next build
    ```
-2. Select/create your Firebase project and deploy:
+2. Deploy from `frontend/`:
    ```powershell
-   npx -y firebase-tools@latest use <FIREBASE_PROJECT_ID>
+   npx -y firebase-tools@latest use arise-42a91
    npx -y firebase-tools@latest deploy --only hosting
    ```
 3. Your live site is immediately available at:
-   - `https://<FIREBASE_PROJECT_ID>.web.app`
-   - `https://<FIREBASE_PROJECT_ID>.firebaseapp.com`
+   - `https://lets-arise.web.app`
+   - `https://lets-arise.firebaseapp.com`
 
 ---
 
 ## Step 4: Configure OAuth & Redirect URLs
 1. **Supabase -> Authentication -> URL Configuration:**
-   - **Site URL:** `https://<FIREBASE_PROJECT_ID>.web.app`
+   - **Site URL:** `https://lets-arise.web.app`
    - **Redirect URLs:**
-     - `https://<FIREBASE_PROJECT_ID>.web.app/auth/callback`
-     - `https://<FIREBASE_PROJECT_ID>.web.app/**`
+     - `https://lets-arise.web.app/auth/callback`
+     - `https://lets-arise.web.app/**`
 2. **Google Cloud Console -> OAuth 2.0 Client:**
-   - **Authorized JavaScript origins:** `https://<FIREBASE_PROJECT_ID>.web.app`
+   - **Authorized JavaScript origins:** `https://lets-arise.web.app`
    - **Authorized redirect URIs:**
      - `https://hiosiwoezbzrkkooqnad.supabase.co/auth/v1/callback`
      - `https://<your-backend>.onrender.com/api/v1/auth/google/callback` *(optional backend fallback)*
