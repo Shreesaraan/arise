@@ -62,6 +62,9 @@ export default function AuthCallbackPage() {
 
       document.cookie = "arise_session_token=; path=/; max-age=0";
       document.cookie = "arise_dev_email=; path=/; max-age=0";
+      if (window.location.hash) {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
       if (active) {
         router.replace(safeNext);
       }

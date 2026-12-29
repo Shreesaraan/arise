@@ -29,7 +29,7 @@ export function createClient(): SupabaseClient {
   const key = getSupabasePublicKey() || "placeholder-anon-key";
   const client = createSupabaseClient(url, key, {
     auth: {
-      flowType: "pkce",
+      flowType: "implicit",
       detectSessionInUrl: typeof window !== "undefined",
       persistSession: true,
       autoRefreshToken: typeof window !== "undefined",
