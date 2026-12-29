@@ -1,4 +1,4 @@
-from fastapi import Depends, Header, Request
+from fastapi import Depends, Header, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from app.api.routes.auth import _ensure_user_hydrated
 from app.core.security import AuthenticatedIdentity, verify_supabase_token
@@ -12,6 +12,8 @@ def hydrate_user_from_request(
     x_device_name: str | None,
     identity: AuthenticatedIdentity,
     db: Session,
+    *,
+    require_active: bool = True,
 ) -> User:
     ua = request.headers.get("user-agent", "Web Browser")
     client_ip = request.client.host if request.client else None
@@ -23,6 +25,11 @@ def hydrate_user_from_request(
         "Web",
         client_ip,
     )
+    if require_active and not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is scheduled for deletion. Recover your account within the 14-day grace period to continue.",
+        )
     return user
 
 
@@ -33,4 +40,4 @@ def get_current_hydrated_user(
     identity: AuthenticatedIdentity = Depends(verify_supabase_token),
     db: Session = Depends(get_db),
 ) -> User:
-    return hydrate_user_from_request(request, x_device_id, x_device_name, identity, db)
+    return hydrate_user_from_request(request, x_device_id, x_device_name, identity, db, require_active=True)

@@ -1072,7 +1072,7 @@ export default function FitnessPanel({
                   type="date"
                   value={sessionDate}
                   onChange={(e) => setSessionDate(e.target.value)}
-                  className="w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
+                  className="box-border block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 [&::-webkit-date-and-time-value]:text-left dark:border-slate-800 dark:bg-slate-900"
                 />
               </div>
               <div className="min-w-0">
@@ -1084,7 +1084,7 @@ export default function FitnessPanel({
                   placeholder="00:35:00"
                   value={durationText}
                   onChange={(e) => setDurationText(e.target.value)}
-                  className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
+                  className="box-border block w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
                 />
               </div>
             </div>

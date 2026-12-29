@@ -36,8 +36,19 @@ def get_workspace_bootstrap(
     if cached is not None:
         return cached
 
-    user = hydrate_user_from_request(request, x_device_id, x_device_name, identity, db)
+    user = hydrate_user_from_request(request, x_device_id, x_device_name, identity, db, require_active=False)
     now = datetime.now(timezone.utc)
+    if not user.is_active:
+        hydration = serialize_hydration(db, user, now, task_counts=(0, 0))
+        return {
+            "overview": OverviewDashboardOut(
+                hydration=hydration,
+                habits=[],
+                seasonal_tasks=[],
+                today_xp_earned=0,
+                finance_daily_xp_cap=FINANCE_DAILY_XP_CAP,
+            ),
+        }
     today = now.date()
     today_iso = today.isoformat()
     start_day = today - timedelta(days=27)

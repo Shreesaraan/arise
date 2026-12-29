@@ -22,6 +22,7 @@ import {
   AuthHydration,
   OverviewDashboard,
   fetchOverviewDashboard,
+  recoverMyAccount,
   updatePreferences,
 } from "@/lib/api";
 import { fetchWorkspaceBootstrap } from "@/lib/modulesApi";
@@ -90,6 +91,7 @@ function DashboardAuthShellInner({
   const [activeTab, setActiveTab] = useState<AppTabId>("overview");
   const [loading, setLoading] = useState(() => !getCachedData<OverviewDashboard>(accessToken, "overview"));
   const [error, setError] = useState<string | null>(null);
+  const [recovering, setRecovering] = useState(false);
   const [showWelcomeBanner, setShowWelcomeBanner] = useState(true);
 
   function applyTheme(theme: "dark" | "light") {
@@ -193,6 +195,9 @@ function DashboardAuthShellInner({
 
   function handleHydrationSync(nextHydration: AuthHydration) {
     applyTheme(nextHydration.preferences.theme);
+    if (nextHydration.account_deletion?.pending) {
+      clearCachedData();
+    }
     setDashboard((prev) => {
       if (!prev) return null;
       const updated = { ...prev, hydration: nextHydration };
@@ -230,6 +235,77 @@ function DashboardAuthShellInner({
   }
 
   if (!dashboard) return null;
+
+  const deletion = dashboard.hydration.account_deletion;
+  if (deletion?.pending) {
+    const purgeDateLabel = deletion.scheduled_purge_at
+      ? new Date(deletion.scheduled_purge_at).toLocaleString("en-IN", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
+      : "in 14 days";
+    return (
+      <main className="mx-auto flex min-h-screen max-w-lg items-center justify-center px-4 py-10">
+        <div className="w-full space-y-4 rounded-3xl border border-rose-500/35 bg-[#0b1120] p-6 text-slate-100 shadow-2xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-rose-300">
+            14-Day Deletion Timer Active · {deletion.days_remaining} day
+            {deletion.days_remaining === 1 ? "" : "s"} left
+          </div>
+          <h1 className="text-xl font-semibold text-white">
+            Your ARISE account is scheduled for deletion
+          </h1>
+          <p className="text-xs leading-relaxed text-slate-300">
+            Account <span className="font-mono text-sky-300">{dashboard.hydration.email}</span> will
+            be permanently erased from our database on{" "}
+            <strong className="text-white">{purgeDateLabel}</strong>. All profile, habits, fitness,
+            finance, productivity, quests, and friends data will be deleted after the timer expires.
+          </p>
+          {error && (
+            <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-300">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+            <button
+              type="button"
+              disabled={recovering}
+              onClick={async () => {
+                setRecovering(true);
+                setError(null);
+                try {
+                  clearCachedData();
+                  await recoverMyAccount(accessToken);
+                  await loadDashboard();
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : "Could not recover account.");
+                } finally {
+                  setRecovering(false);
+                }
+              }}
+              className="flex-1 cursor-pointer rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+            >
+              {recovering ? "Restoring..." : "Recover My Account"}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                clearCachedData();
+                document.cookie = "arise_dev_email=; path=/; max-age=0";
+                document.cookie = "arise_session_token=; path=/; max-age=0";
+                const supabase = createClient();
+                if (supabase) await supabase.auth.signOut();
+                router.push("/login");
+                router.refresh();
+              }}
+              className="cursor-pointer rounded-xl border border-slate-700 px-4 py-2.5 text-xs font-medium text-slate-300 hover:bg-slate-800"
+            >
+              Keep Deleted &amp; Sign Out
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
 
   if (!dashboard.hydration.profile.onboarding_completed) {
     return (

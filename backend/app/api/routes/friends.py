@@ -106,7 +106,10 @@ def _build_friends_payload(db: Session, user_id: str) -> dict:
         profiles_by_id = (
             {
                 p.user_id: p
-                for p in db.query(UserProfile).filter(UserProfile.user_id.in_(other_ids)).all()
+                for p in db.query(UserProfile)
+                .join(User, User.id == UserProfile.user_id)
+                .filter(UserProfile.user_id.in_(other_ids), User.is_active.is_(True))
+                .all()
             }
             if other_ids
             else {}
@@ -161,7 +164,9 @@ def search_users_for_friends(
     clean = q.strip().lstrip("@").lower()
     profiles = (
         db.query(UserProfile)
+        .join(User, User.id == UserProfile.user_id)
         .filter(
+            User.is_active.is_(True),
             UserProfile.user_id != user.id,
             or_(
                 UserProfile.user_id_tag.ilike(f"%{clean}%"),
@@ -210,11 +215,13 @@ def send_friend_request(
     clean = body.user_id_tag.strip().lstrip("@").lower()
     target = (
         db.query(UserProfile)
+        .join(User, User.id == UserProfile.user_id)
         .filter(
+            User.is_active.is_(True),
             or_(
                 UserProfile.user_id_tag == clean,
                 UserProfile.handle == f"@{clean}",
-            )
+            ),
         )
         .first()
     )
@@ -328,7 +335,12 @@ def get_friend_competitive_profile(
     if not conn:
         raise HTTPException(status_code=403, detail="You must be connected friends to view this profile.")
 
-    profile = db.query(UserProfile).filter(UserProfile.user_id == friend_user_id).first()
+    profile = (
+        db.query(UserProfile)
+        .join(User, User.id == UserProfile.user_id)
+        .filter(UserProfile.user_id == friend_user_id, User.is_active.is_(True))
+        .first()
+    )
     if not profile:
         raise HTTPException(status_code=404, detail="Friend profile not found.")
 

@@ -5,7 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from app.api.routes import auth, bootstrap, finance, fitness, friends, lifestyle, overview, productivity, quests, reports, strava, users
 from app.core.config import get_settings
-from app.db.session import Base, engine
+from app.db.session import Base, SessionLocal, engine
+from app.services.account_lifecycle import purge_expired_deleted_accounts
 import app.models.modules  # noqa: F401
 import app.models.season  # noqa: F401
 import app.models.user  # noqa: F401
@@ -13,6 +14,8 @@ import app.models.user  # noqa: F401
 
 _INDEX_DDL = (
     "ALTER TABLE users ALTER COLUMN reset_code TYPE VARCHAR(64)",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS deletion_requested_at TIMESTAMPTZ",
+    "ALTER TABLE users ADD COLUMN IF NOT EXISTS scheduled_purge_at TIMESTAMPTZ",
     "ALTER TABLE quests ADD COLUMN IF NOT EXISTS metric_key VARCHAR(40) NOT NULL DEFAULT 'fitness_sessions'",
     "ALTER TABLE quests ADD COLUMN IF NOT EXISTS target_value INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE quests ADD COLUMN IF NOT EXISTS current_value INTEGER NOT NULL DEFAULT 0",
@@ -58,6 +61,11 @@ async def lifespan(_app: FastAPI):
                 _warm_pg_pool(4)
             except Exception:
                 pass
+        try:
+            with SessionLocal() as cleanup_db:
+                purge_expired_deleted_accounts(cleanup_db)
+        except Exception:
+            pass
     yield
 
 

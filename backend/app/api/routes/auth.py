@@ -25,6 +25,7 @@ from app.db.session import get_db
 from app.models.season import SeasonalTask
 from app.models.user import User, UserDevice, UserPreferences, UserProfile
 from app.schemas.user import (
+    AccountDeletionStatusOut,
     AttributesOut,
     AuthHydrationOut,
     DeviceRegistrationIn,
@@ -34,9 +35,11 @@ from app.schemas.user import (
     UserPreferencesOut,
     UserProfileOut,
 )
+from app.services.account_lifecycle import purge_user_completely
 from app.services.response_cache import (
     cache_get,
     cache_set,
+    invalidate_user_cache,
     is_cacheable_db,
     run_parallel_queries,
 )
@@ -47,6 +50,21 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 # Cache recently hydrated (bind_url, supabase_uid, device_key, season_code) -> monotonic timestamp
 _HYDRATION_CACHE: dict[tuple[str, str, str, str], float] = {}
 _HYDRATION_TTL_SEC = 180.0
+_INACTIVE_UIDS: set[str] = set()
+
+
+def clear_hydration_runtime_cache(supabase_uid: str) -> None:
+    stale_keys = [k for k in _HYDRATION_CACHE if k[1] == supabase_uid]
+    for k in stale_keys:
+        _HYDRATION_CACHE.pop(k, None)
+
+
+def mark_user_active_state(supabase_uid: str, is_active: bool) -> None:
+    if is_active:
+        _INACTIVE_UIDS.discard(supabase_uid)
+    else:
+        _INACTIVE_UIDS.add(supabase_uid)
+    clear_hydration_runtime_cache(supabase_uid)
 
 
 class EmailSignupIn(BaseModel):
@@ -152,6 +170,8 @@ def get_fast_cached_response(
     x_device_id: str | None,
     slot: str,
 ):
+    if identity.supabase_uid in _INACTIVE_UIDS:
+        return None
     if not is_cacheable_db(db):
         return None
     season = get_current_season_window(datetime.now(timezone.utc))
@@ -187,11 +207,23 @@ def _ensure_user_hydrated(
         if user:
             user.supabase_uid = identity.supabase_uid
 
+    if user and user.scheduled_purge_at is not None:
+        exp = user.scheduled_purge_at
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if exp <= now:
+            purge_user_completely(db, user)
+            db.commit()
+            clear_hydration_runtime_cache(identity.supabase_uid)
+            user = None
+
     existed_before = user is not None
 
     if (
         is_warm
         and user
+        and user.is_active
+        and user.scheduled_purge_at is None
         and user.profile
         and user.preferences
         and user.profile.active_season_code == season.code
@@ -263,8 +295,13 @@ def _ensure_user_hydrated(
 
     db.commit()
     user = _load_user_eager(db, supabase_uid=identity.supabase_uid) or user
-    _HYDRATION_CACHE[cache_key] = time.monotonic()
-    cache_set(db, "uid", uid_key, user.id, ttl=180.0)
+    if user.is_active and user.scheduled_purge_at is None:
+        _INACTIVE_UIDS.discard(identity.supabase_uid)
+        _HYDRATION_CACHE[cache_key] = time.monotonic()
+        cache_set(db, "uid", uid_key, user.id, ttl=180.0)
+    else:
+        _INACTIVE_UIDS.add(identity.supabase_uid)
+        clear_hydration_runtime_cache(identity.supabase_uid)
     devs = sorted(user.devices, key=lambda d: d.last_seen_at, reverse=True)
     cache_set(
         db,
@@ -358,12 +395,27 @@ def serialize_hydration(
         else "Welcome to ARISE! Complete your profile setup to enter Season 1."
     )
 
+    deletion_pending = bool(not user.is_active and user.scheduled_purge_at is not None)
+    deletion_days_remaining = 0
+    if deletion_pending and user.scheduled_purge_at:
+        exp_del = user.scheduled_purge_at
+        if exp_del.tzinfo is None:
+            exp_del = exp_del.replace(tzinfo=timezone.utc)
+        remaining_secs = max(0.0, (exp_del - ref_now).total_seconds())
+        deletion_days_remaining = int(-(-remaining_secs // 86400)) if remaining_secs > 0 else 0
+
     return AuthHydrationOut(
         id=user.id,
         email=user.email,
         auth_provider=user.auth_provider,
         is_returning_user=is_returning,
         welcome_message=welcome_msg,
+        account_deletion=AccountDeletionStatusOut(
+            pending=deletion_pending,
+            requested_at=user.deletion_requested_at,
+            scheduled_purge_at=user.scheduled_purge_at,
+            days_remaining=deletion_days_remaining,
+        ),
         profile=UserProfileOut(
             name=user.profile.name,
             handle=user.profile.handle,
@@ -533,6 +585,16 @@ def email_login(
 ):
     clean_email = body.email.strip().lower()
     user = db.query(User).filter(User.email == clean_email).first()
+    now = datetime.now(timezone.utc)
+    if user and user.scheduled_purge_at is not None:
+        exp = user.scheduled_purge_at
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if exp <= now:
+            clear_hydration_runtime_cache(user.supabase_uid)
+            purge_user_completely(db, user)
+            db.commit()
+            user = None
     if not user or not _verify_password(body.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

@@ -1,12 +1,18 @@
 from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Header, Request, status
 from sqlalchemy.orm import Session
-from app.api.routes.auth import _ensure_user_hydrated, serialize_hydration
+from app.api.routes.auth import (
+    _ensure_user_hydrated,
+    clear_hydration_runtime_cache,
+    mark_user_active_state,
+    serialize_hydration,
+)
+from app.services.account_lifecycle import DELETION_GRACE_DAYS, purge_user_completely
 from app.services.response_cache import invalidate_user_cache
 from app.core.progression import BONUS_MEMBERSHIP_DAYS
 from app.core.security import AuthenticatedIdentity, verify_supabase_token
 from app.db.session import get_db
-from app.models.user import UserDevice, UserProfile
+from app.models.user import User, UserDevice, UserProfile
 from app.schemas.user import (
     AuthHydrationOut,
     OnboardingSetupIn,
@@ -205,3 +211,69 @@ def revoke_my_device(
     db.commit()
     invalidate_user_cache(db, user_id, include_devices=True)
     return None
+
+
+@router.delete("/me", response_model=AuthHydrationOut)
+def schedule_my_account_deletion(
+    request: Request,
+    x_device_id: str | None = Header(default=None),
+    x_device_name: str | None = Header(default=None),
+    identity: AuthenticatedIdentity = Depends(verify_supabase_token),
+    db: Session = Depends(get_db),
+):
+    """Schedules the account and all associated DB data for permanent deletion after 14 days."""
+    user = _get_hydrated_user(request, db, identity, x_device_id, x_device_name)
+    now = datetime.now(timezone.utc)
+    user.is_active = False
+    user.deletion_requested_at = now
+    user.scheduled_purge_at = now + timedelta(days=DELETION_GRACE_DAYS)
+    user.reset_code = None
+    user.reset_code_expires_at = None
+    db.query(UserDevice).filter(UserDevice.user_id == user.id).delete(synchronize_session=False)
+    db.commit()
+    mark_user_active_state(user.supabase_uid, False)
+    invalidate_user_cache(db, user.id, include_tasks=True, include_devices=True)
+    db.refresh(user)
+    return serialize_hydration(db, user, now)
+
+
+@router.post("/me/recover", response_model=AuthHydrationOut)
+def recover_my_account(
+    request: Request,
+    x_device_id: str | None = Header(default=None),
+    x_device_name: str | None = Header(default=None),
+    identity: AuthenticatedIdentity = Depends(verify_supabase_token),
+    db: Session = Depends(get_db),
+):
+    """Restores a deleted account if requested within the 14-day recovery window."""
+    user = db.query(User).filter(User.supabase_uid == identity.supabase_uid).first()
+    if not user:
+        user = db.query(User).filter(User.email == identity.email).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Account not found or its 14-day recovery window has already expired.",
+        )
+
+    now = datetime.now(timezone.utc)
+    if user.scheduled_purge_at is not None:
+        exp = user.scheduled_purge_at
+        if exp.tzinfo is None:
+            exp = exp.replace(tzinfo=timezone.utc)
+        if exp <= now:
+            clear_hydration_runtime_cache(user.supabase_uid)
+            purge_user_completely(db, user)
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_410_GONE,
+                detail="The 14-day recovery window has expired and all data has been permanently deleted.",
+            )
+
+    user.is_active = True
+    user.deletion_requested_at = None
+    user.scheduled_purge_at = None
+    db.commit()
+    mark_user_active_state(user.supabase_uid, True)
+    invalidate_user_cache(db, user.id, include_tasks=True, include_devices=True)
+    hydrated = _get_hydrated_user(request, db, identity, x_device_id, x_device_name)
+    return serialize_hydration(db, hydrated, now)

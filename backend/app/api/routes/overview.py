@@ -39,6 +39,11 @@ def _hydrated_user(
         "Web",
         client_ip,
     )
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is scheduled for deletion. Recover your account within the 14-day grace period to continue.",
+        )
     return user
 
 

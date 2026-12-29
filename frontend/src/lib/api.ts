@@ -76,12 +76,20 @@ export interface UserDevice {
   last_seen_at: string;
 }
 
+export interface AccountDeletionStatus {
+  pending: boolean;
+  requested_at: string | null;
+  scheduled_purge_at: string | null;
+  days_remaining: number;
+}
+
 export interface AuthHydration {
   id: string;
   email: string;
   auth_provider: string;
   is_returning_user: boolean;
   welcome_message: string;
+  account_deletion?: AccountDeletionStatus;
   profile: UserProfile;
   preferences: UserPreferences;
   devices: UserDevice[];
@@ -240,6 +248,18 @@ export function updatePreferences(
 export function revokeDevice(token: string, deviceId: string): Promise<void> {
   return apiFetch<void>(`/api/v1/users/me/devices/${deviceId}`, token, {
     method: "DELETE",
+  });
+}
+
+export function deleteMyAccount(token: string): Promise<AuthHydration> {
+  return apiFetch<AuthHydration>("/api/v1/users/me", token, {
+    method: "DELETE",
+  });
+}
+
+export function recoverMyAccount(token: string): Promise<AuthHydration> {
+  return apiFetch<AuthHydration>("/api/v1/users/me/recover", token, {
+    method: "POST",
   });
 }
 

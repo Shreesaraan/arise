@@ -284,6 +284,7 @@ FROM (
   FROM friend_connections fc
   JOIN user_profiles p
     ON p.user_id = CASE WHEN fc.requester_id = :uid THEN fc.addressee_id ELSE fc.requester_id END
+  JOIN users u ON u.id = p.user_id AND u.is_active = TRUE
   WHERE fc.requester_id = :uid OR fc.addressee_id = :uid
 ) c
 """)
@@ -504,6 +505,7 @@ SELECT json_build_object(
       FROM friend_connections fc
       JOIN user_profiles p
         ON p.user_id = CASE WHEN fc.requester_id = :uid THEN fc.addressee_id ELSE fc.requester_id END
+      JOIN users u ON u.id = p.user_id AND u.is_active = TRUE
       WHERE fc.requester_id = :uid OR fc.addressee_id = :uid
     ) c
   ), '[]'::json)

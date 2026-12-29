@@ -2098,11 +2098,11 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
               onChange={(e) => setTxAmount(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-900"
             />
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
               <select
                 value={txCategory}
                 onChange={(e) => setTxCategory(e.target.value)}
-                className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
+                className="box-border block w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
               >
                 {TX_CATEGORIES.map((c) => (
                   <option key={c}>{c}</option>
@@ -2112,7 +2112,7 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
                 type="date"
                 value={txDate}
                 onChange={(e) => setTxDate(e.target.value)}
-                className="w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
+                className="box-border block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 [&::-webkit-date-and-time-value]:text-left dark:border-slate-800 dark:bg-slate-900"
               />
             </div>
             <select

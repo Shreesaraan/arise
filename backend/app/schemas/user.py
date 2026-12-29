@@ -80,12 +80,20 @@ class UserDeviceOut(BaseModel):
     last_seen_at: datetime
 
 
+class AccountDeletionStatusOut(BaseModel):
+    pending: bool = False
+    requested_at: Optional[datetime] = None
+    scheduled_purge_at: Optional[datetime] = None
+    days_remaining: int = 0
+
+
 class AuthHydrationOut(BaseModel):
     id: str
     email: str
     auth_provider: str
     is_returning_user: bool
     welcome_message: str
+    account_deletion: AccountDeletionStatusOut = Field(default_factory=AccountDeletionStatusOut)
     profile: UserProfileOut
     preferences: UserPreferencesOut
     devices: list[UserDeviceOut]

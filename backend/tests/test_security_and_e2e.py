@@ -164,3 +164,73 @@ def test_strava_state_purpose_enforcement_and_reset_code_hashing(client: TestCli
         "/api/v1/auth/reset-password",
         json={"email": "resetsec@gmail.com", "code": code, "new_password": "AnotherPassword123!"},
     ).status_code == 400
+
+
+def test_account_deletion_14_day_recovery_and_permanent_db_purge(client: TestClient):
+    from datetime import datetime, timedelta, timezone
+    from app.models.modules import FitnessSession
+    from app.models.user import User, UserProfile
+    from app.services.account_lifecycle import purge_expired_deleted_accounts
+
+    # Sign up user and create fitness activity + profile data
+    s = client.post(
+        "/api/v1/auth/signup",
+        json={"email": "deluser@gmail.com", "password": "Password123!", "full_name": "Delete Tester"},
+    )
+    assert s.status_code == 201
+    tok = s.json()["access_token"]
+    h = {"Authorization": f"Bearer {tok}"}
+
+    assert client.post(
+        "/api/v1/fitness/sessions",
+        headers=h,
+        json={"category": "run", "title": "Recovery Run", "session_date": "2026-12-29", "duration_text": "00:30:00", "distance_km": 5.0},
+    ).status_code == 201
+
+    # Delete account -> schedules 14-day deletion timer, blocks normal modules with 403
+    del_resp = client.delete("/api/v1/users/me", headers=h)
+    assert del_resp.status_code == 200
+    del_data = del_resp.json()
+    assert del_data["account_deletion"]["pending"] is True
+    assert del_data["account_deletion"]["days_remaining"] == 14
+    assert client.get("/api/v1/fitness", headers=h).status_code == 403
+
+    # Bootstrap still returns account_deletion.pending=True so UI can show recovery screen
+    boot = client.get("/api/v1/bootstrap", headers=h).json()
+    assert boot["overview"]["hydration"]["account_deletion"]["pending"] is True
+
+    # Recover within 14 days -> restores active access & all data intact
+    rec = client.post("/api/v1/users/me/recover", headers=h)
+    assert rec.status_code == 200
+    assert rec.json()["account_deletion"]["pending"] is False
+    fit = client.get("/api/v1/fitness", headers=h)
+    assert fit.status_code == 200
+    assert any(sess["title"] == "Recovery Run" for sess in fit.json()["sessions"])
+
+    # Delete again and simulate 14 days elapsed -> permanently deletes user + DB rows
+    assert client.delete("/api/v1/users/me", headers=h).status_code == 200
+    db = next(app.dependency_overrides[get_db]())
+    try:
+        u = db.query(User).filter(User.email == "deluser@gmail.com").first()
+        assert u is not None
+        uid = u.id
+        u.scheduled_purge_at = datetime.now(timezone.utc) - timedelta(seconds=5)
+        db.commit()
+
+        purged_count = purge_expired_deleted_accounts(db)
+        assert purged_count == 1
+        assert db.query(User).filter(User.email == "deluser@gmail.com").first() is None
+        assert db.query(UserProfile).filter(UserProfile.user_id == uid).first() is None
+        assert db.query(FitnessSession).filter(FitnessSession.user_id == uid).first() is None
+    finally:
+        db.close()
+
+    # Old credentials can no longer sign in or recover after 14-day purge
+    assert (
+        client.post(
+            "/api/v1/auth/login",
+            json={"email": "deluser@gmail.com", "password": "Password123!"},
+        ).status_code
+        == 401
+    )
+    assert client.post("/api/v1/users/me/recover", headers=h).status_code == 410
