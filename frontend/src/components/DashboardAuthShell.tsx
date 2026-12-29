@@ -105,10 +105,22 @@ function DashboardAuthShellInner({
       const boot = await fetchWorkspaceBootstrap(accessToken);
       setDashboard(boot.overview);
       applyTheme(boot.overview.hydration.preferences.theme);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to load ARISE workspace."
-      );
+    } catch (firstErr) {
+      // Retry once after a short delay in case a cold-started backend is still waking up
+      await new Promise((r) => setTimeout(r, 2500));
+      try {
+        const boot = await fetchWorkspaceBootstrap(accessToken);
+        setDashboard(boot.overview);
+        applyTheme(boot.overview.hydration.preferences.theme);
+      } catch (err) {
+        setError(
+          err instanceof Error
+            ? err.message
+            : firstErr instanceof Error
+            ? firstErr.message
+            : "Failed to load ARISE workspace."
+        );
+      }
     } finally {
       setLoading(false);
     }
