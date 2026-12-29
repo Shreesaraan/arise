@@ -10,13 +10,12 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
-      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/logo.png", type: "image/png" },
+      { url: "/pwa-512-v3.png", sizes: "512x512", type: "image/png" },
+      { url: "/pwa-192-v3.png", sizes: "192x192", type: "image/png" },
       { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
     ],
-    shortcut: "/icon-192.png",
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    shortcut: "/pwa-192-v3.png",
+    apple: [{ url: "/pwa-apple-180-v3.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
@@ -26,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050811",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({

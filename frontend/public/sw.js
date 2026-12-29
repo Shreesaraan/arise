@@ -1,9 +1,12 @@
-const CACHE_NAME = "arise-shell-v2";
+const CACHE_NAME = "arise-shell-v3";
 const ICON_ASSETS = [
   "/manifest.webmanifest",
-  "/icon-192.png",
-  "/icon-512.png",
-  "/apple-touch-icon.png",
+  "/pwa-192-v3.png",
+  "/pwa-512-v3.png",
+  "/pwa-maskable-192-v3.png",
+  "/pwa-maskable-512-v3.png",
+  "/pwa-apple-180-v3.png",
+  "/favicon.ico",
   "/logo.png",
 ];
 
