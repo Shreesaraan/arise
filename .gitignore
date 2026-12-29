@@ -12,11 +12,12 @@ backend/.pytest_cache/
 backend/*.db
 backend/*.sqlite*
 
-# Node / Next.js
+# Node / Next.js / Firebase CLI cache
 frontend/node_modules/
 frontend/.next/
 frontend/out/
 frontend/tsconfig.tsbuildinfo
+frontend/.firebase/
 *.log
 
 # OS
