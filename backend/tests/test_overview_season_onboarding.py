@@ -215,3 +215,13 @@ def test_season_rank_resets_and_three_consecutive_80pct_grants_30_days(test_ctx)
         assert user.profile.bonus_months_earned == 1
         assert user.profile.consecutive_80pct_seasons == 0
         assert (new_expiry - initial_expiry).days >= BONUS_MEMBERSHIP_DAYS - 1
+
+    # Season History endpoint includes current season + archived prior seasons with achieved ranks
+    hist = client.get("/api/v1/users/me/season-history", headers={"Authorization": f"Bearer {t1}"})
+    assert hist.status_code == 200
+    hdata = hist.json()
+    assert len(hdata["seasons"]) >= 2
+    assert hdata["seasons"][0]["is_current"] is True
+    archived_only = [s for s in hdata["seasons"] if not s["is_current"]]
+    assert len(archived_only) >= 1
+    assert archived_only[0]["rank_number"] >= 1

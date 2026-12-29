@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Award,
+  Calendar,
+  History,
   Info,
   Laptop,
   Link2,
@@ -13,11 +16,14 @@ import {
   Sun,
   Trash2,
   Upload,
+  User as UserIcon,
   X,
 } from "lucide-react";
 import {
   AuthHydration,
+  SeasonHistoryResponse,
   deleteMyAccount,
+  fetchSeasonHistory,
   revokeDevice,
   updatePreferences,
   updateProfile,
@@ -69,10 +75,22 @@ export default function ProfilePanel({
   );
   const [stravaBusy, setStravaBusy] = useState(false);
   const [stravaNotice, setStravaNotice] = useState<string | null>(null);
+  const [profileSubTab, setProfileSubTab] = useState<"settings" | "history">("settings");
+  const [seasonHistory, setSeasonHistory] = useState<SeasonHistoryResponse | null>(null);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   useEffect(() => {
     fetchStravaStatus(accessToken).then(setStrava).catch(() => null);
   }, [accessToken]);
+
+  useEffect(() => {
+    if (profileSubTab !== "history") return;
+    setHistoryLoading(true);
+    fetchSeasonHistory(accessToken)
+      .then(setSeasonHistory)
+      .catch(() => null)
+      .finally(() => setHistoryLoading(false));
+  }, [accessToken, profileSubTab]);
 
   async function handleSaveIdentity(e: React.FormEvent) {
     e.preventDefault();
@@ -167,6 +185,36 @@ export default function ProfilePanel({
 
   return (
     <div className="space-y-6">
+      {/* Profile Sub-Navigation: Profile & Settings | Season History */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex rounded-xl border border-sky-400/20 bg-white/80 p-1 dark:bg-[#0b1120]/85">
+          <button
+            type="button"
+            onClick={() => setProfileSubTab("settings")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+              profileSubTab === "settings"
+                ? "bg-sky-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-sky-500/10 dark:text-slate-300"
+            }`}
+          >
+            <UserIcon className="h-3.5 w-3.5" />
+            Profile &amp; Settings
+          </button>
+          <button
+            type="button"
+            onClick={() => setProfileSubTab("history")}
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+              profileSubTab === "history"
+                ? "bg-sky-600 text-white shadow-sm"
+                : "text-slate-600 hover:bg-sky-500/10 dark:text-slate-300"
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            Season History
+          </button>
+        </div>
+      </div>
+
       {message && (
         <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
           {message}
@@ -177,6 +225,117 @@ export default function ProfilePanel({
           {error}
         </div>
       )}
+
+      {profileSubTab === "history" ? (
+        <div className="space-y-4">
+          <section className="arise-glass rounded-2xl p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-wider text-sky-600 dark:text-cyan-400">
+                  Competitive Archive
+                </p>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                  Seasonal Rank History
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Your achieved Rank and progression across every 3-month ARISE season.
+                </p>
+              </div>
+              {seasonHistory && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">Peak Rank: </span>
+                    <span className="font-semibold text-amber-600 dark:text-amber-300">
+                      Rank {seasonHistory.highest_rank_code} ({seasonHistory.highest_rank_title})
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">Seasons: </span>
+                    <span className="font-mono font-semibold text-sky-600 dark:text-sky-300">
+                      {seasonHistory.seasons.length}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {historyLoading && !seasonHistory ? (
+            <div className="arise-glass rounded-2xl p-6 text-xs text-slate-500">
+              Loading seasonal rank history...
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {(seasonHistory?.seasons ?? []).map((entry) => {
+                const startFmt = new Date(`${entry.start_date}T00:00:00`).toLocaleDateString("en-IN", {
+                  month: "short",
+                  day: "numeric",
+                });
+                const endFmt = new Date(`${entry.end_date}T00:00:00`).toLocaleDateString("en-IN", {
+                  month: "short",
+                  day: "numeric",
+                  year: "numeric",
+                });
+                return (
+                  <div
+                    key={entry.season_code}
+                    className="arise-glass flex items-center gap-3.5 rounded-2xl p-4"
+                    style={{ borderColor: `${entry.accent_hex}44` }}
+                  >
+                    <img
+                      src={entry.image_path}
+                      alt={`Rank ${entry.rank_code}`}
+                      className="h-16 w-16 shrink-0 rounded-xl border object-cover"
+                      style={{ borderColor: entry.accent_hex }}
+                    />
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <span className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {entry.season_label}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase ${
+                            entry.is_current
+                              ? "border border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-300"
+                              : "border border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                          }`}
+                        >
+                          {entry.is_current ? "Active" : "Completed"}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-mono text-xs font-semibold text-white"
+                          style={{ backgroundColor: entry.accent_hex }}
+                        >
+                          <Award className="h-3 w-3" />
+                          Rank {entry.rank_code} · Lvl {entry.sub_level}
+                        </span>
+                        <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                          {entry.rank_title}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {startFmt} – {endFmt}
+                        </span>
+                        <span>
+                          {entry.season_xp.toLocaleString("en-IN")} XP · {entry.tasks_completed}/
+                          {entry.tasks_total} ({entry.completion_pct}%)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
 
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Character Evolution Slider (6 Ranks x 5 Levels — No 20 cards, No rank preview buttons) */}
@@ -663,6 +822,8 @@ export default function ProfilePanel({
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

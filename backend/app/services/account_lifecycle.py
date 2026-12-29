@@ -21,7 +21,7 @@ from app.models.modules import (
     StravaConnection,
     TodoTask,
 )
-from app.models.season import HabitDailyLog, OverviewHabit, SeasonalTask, XpLedgerEvent
+from app.models.season import HabitDailyLog, OverviewHabit, SeasonHistory, SeasonalTask, XpLedgerEvent
 from app.models.user import User, UserDevice, UserPreferences, UserProfile
 from app.services.response_cache import invalidate_user_cache
 
@@ -35,6 +35,7 @@ def purge_user_completely(db: Session, user: User) -> None:
         HabitDailyLog,
         OverviewHabit,
         SeasonalTask,
+        SeasonHistory,
         XpLedgerEvent,
         FitnessSession,
         FitnessRoutine,

@@ -95,3 +95,32 @@ class XpLedgerEvent(Base):
     attribute_key: Mapped[str] = mapped_column(String(24), nullable=False)
     attribute_delta: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class SeasonHistory(Base):
+    __tablename__ = "season_history"
+    __table_args__ = (
+        UniqueConstraint("user_id", "season_code", name="uq_season_history_user_code"),
+        Index("ix_season_history_user_start", "user_id", "start_date"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    season_code: Mapped[str] = mapped_column(String(16), nullable=False)
+    season_label: Mapped[str] = mapped_column(String(48), nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date] = mapped_column(Date, nullable=False)
+    final_season_xp: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    rank_number: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    rank_code: Mapped[str] = mapped_column(String(8), default="E", nullable=False)
+    rank_title: Mapped[str] = mapped_column(String(32), default="Awakening", nullable=False)
+    sub_level: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    season_step: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    image_path: Mapped[str] = mapped_column(String(120), default="/art/rank-e.jpg", nullable=False)
+    accent_hex: Mapped[str] = mapped_column(String(16), default="#64748b", nullable=False)
+    tasks_completed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    tasks_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    completion_pct: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    archived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)

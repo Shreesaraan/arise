@@ -96,6 +96,38 @@ def resolve_seasonal_rank(season_xp: int) -> dict:
     }
 
 
+def get_season_window_by_code(code: str) -> SeasonWindow | None:
+    """Resolves a SeasonWindow from a code like 'S04-2026' (or legacy '2026-S4')."""
+    clean = (code or "").strip().upper()
+    year: int | None = None
+    season_num: int | None = None
+    if "-" in clean:
+        a, b = clean.split("-", 1)
+        if a.startswith("S") and a[1:].isdigit() and b.isdigit():
+            season_num, year = int(a[1:]), int(b)
+        elif a.isdigit() and b.startswith("S") and b[1:].isdigit():
+            year, season_num = int(a), int(b[1:])
+    if not year or not season_num or season_num < 1:
+        return None
+    q = ((season_num - 1) % 4) + 1
+    calc_year = SEASON_EPOCH_YEAR + ((season_num - 1) // 4)
+    start_month = (q - 1) * 3 + 1
+    end_month = start_month + 2
+    start_date = date(calc_year, start_month, 1)
+    if end_month == 12:
+        end_date = date(calc_year, 12, 31)
+    else:
+        next_q_start = date(calc_year, end_month + 1, 1)
+        end_date = date.fromordinal(next_q_start.toordinal() - 1)
+    return SeasonWindow(
+        season_number=season_num,
+        code=f"S{season_num:02d}-{calc_year}",
+        label=f"Season {season_num} · {calc_year}",
+        start_date=start_date,
+        end_date=end_date,
+    )
+
+
 def get_current_season_window(ref: datetime | None = None) -> SeasonWindow:
     """
     Continuous 3-month seasons starting from 2026:

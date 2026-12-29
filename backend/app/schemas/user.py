@@ -45,6 +45,34 @@ class MembershipStatusOut(BaseModel):
     bonus_months_earned: int
 
 
+class SeasonHistoryEntryOut(BaseModel):
+    season_code: str
+    season_label: str
+    start_date: date
+    end_date: date
+    is_current: bool = False
+    season_xp: int
+    rank_number: int
+    rank_code: str
+    rank_title: str
+    sub_level: int
+    season_step: int
+    image_path: str
+    accent_hex: str
+    tasks_completed: int
+    tasks_total: int
+    completion_pct: int
+
+
+class SeasonHistoryResponseOut(BaseModel):
+    current_level: int
+    total_xp: int
+    highest_rank_number: int
+    highest_rank_code: str
+    highest_rank_title: str
+    seasons: list[SeasonHistoryEntryOut]
+
+
 class UserProfileOut(BaseModel):
     name: str
     handle: str

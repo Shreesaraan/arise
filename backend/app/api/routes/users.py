@@ -9,15 +9,24 @@ from app.api.routes.auth import (
 )
 from app.services.account_lifecycle import DELETION_GRACE_DAYS, purge_user_completely
 from app.services.response_cache import invalidate_user_cache
-from app.core.progression import BONUS_MEMBERSHIP_DAYS
+from app.core.progression import (
+    BONUS_MEMBERSHIP_DAYS,
+    get_current_season_window,
+    get_season_window_by_code,
+    resolve_level_from_xp,
+    resolve_seasonal_rank,
+)
 from app.core.security import AuthenticatedIdentity, verify_supabase_token
 from app.db.session import get_db
+from app.models.season import SeasonHistory, SeasonalTask, XpLedgerEvent
 from app.models.user import User, UserDevice, UserProfile
 from app.schemas.user import (
     AuthHydrationOut,
     OnboardingSetupIn,
     PreferencesUpdateIn,
     ProfileUpdateIn,
+    SeasonHistoryEntryOut,
+    SeasonHistoryResponseOut,
     UserDeviceOut,
 )
 
@@ -161,6 +170,137 @@ def update_my_preferences(
     db.refresh(user)
     invalidate_user_cache(db, user.id)
     return serialize_hydration(db, user)
+
+
+@router.get("/me/season-history", response_model=SeasonHistoryResponseOut)
+def get_my_season_history(
+    request: Request,
+    x_device_id: str | None = Header(default=None),
+    x_device_name: str | None = Header(default=None),
+    identity: AuthenticatedIdentity = Depends(verify_supabase_token),
+    db: Session = Depends(get_db),
+):
+    """Returns the user's current and past seasonal ranks, XP, and quest completion."""
+    user = _get_hydrated_user(request, db, identity, x_device_id, x_device_name)
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account is scheduled for deletion. Recover your account within the 14-day grace period to continue.",
+        )
+
+    now = datetime.now(timezone.utc)
+    cur_win = get_current_season_window(now)
+    level, _, _ = resolve_level_from_xp(user.profile.xp)
+
+    entries_by_code: dict[str, SeasonHistoryEntryOut] = {}
+
+    archived_rows = (
+        db.query(SeasonHistory)
+        .filter(SeasonHistory.user_id == user.id)
+        .order_by(SeasonHistory.start_date.desc())
+        .all()
+    )
+    for row in archived_rows:
+        if row.season_code == cur_win.code:
+            continue
+        entries_by_code[row.season_code] = SeasonHistoryEntryOut(
+            season_code=row.season_code,
+            season_label=row.season_label,
+            start_date=row.start_date,
+            end_date=row.end_date,
+            is_current=False,
+            season_xp=row.final_season_xp,
+            rank_number=row.rank_number,
+            rank_code=row.rank_code,
+            rank_title=row.rank_title,
+            sub_level=row.sub_level,
+            season_step=row.season_step,
+            image_path=row.image_path,
+            accent_hex=row.accent_hex,
+            tasks_completed=row.tasks_completed,
+            tasks_total=row.tasks_total,
+            completion_pct=row.completion_pct,
+        )
+
+    # Backfill any older seasons from seasonal_tasks if created before season_history existed
+    task_rows = db.query(SeasonalTask).filter(SeasonalTask.user_id == user.id).all()
+    tasks_grouped: dict[str, list[SeasonalTask]] = {}
+    for t in task_rows:
+        tasks_grouped.setdefault(t.season_code, []).append(t)
+
+    for s_code, s_tasks in tasks_grouped.items():
+        if s_code == cur_win.code or s_code in entries_by_code:
+            continue
+        win = get_season_window_by_code(s_code)
+        if not win:
+            continue
+        total_cnt = len(s_tasks)
+        done_cnt = sum(1 for t in s_tasks if t.completed)
+        pct = int(round((done_cnt / total_cnt) * 100)) if total_cnt > 0 else 0
+        xp_events = (
+            db.query(XpLedgerEvent.xp_delta)
+            .filter(
+                XpLedgerEvent.user_id == user.id,
+                XpLedgerEvent.event_date >= win.start_date,
+                XpLedgerEvent.event_date <= win.end_date,
+            )
+            .all()
+        )
+        derived_xp = max(0, sum(int(e[0] or 0) for e in xp_events))
+        rm = resolve_seasonal_rank(derived_xp)
+        entries_by_code[win.code] = SeasonHistoryEntryOut(
+            season_code=win.code,
+            season_label=win.label,
+            start_date=win.start_date,
+            end_date=win.end_date,
+            is_current=False,
+            season_xp=derived_xp,
+            rank_number=rm["rank_number"],
+            rank_code=rm["rank_code"],
+            rank_title=rm["rank_title"],
+            sub_level=rm["sub_level"],
+            season_step=rm["season_step"],
+            image_path=rm["image_path"],
+            accent_hex=rm["accent_hex"],
+            tasks_completed=done_cnt,
+            tasks_total=total_cnt,
+            completion_pct=pct,
+        )
+
+    cur_tasks = tasks_grouped.get(cur_win.code, [])
+    cur_total = len(cur_tasks)
+    cur_done = sum(1 for t in cur_tasks if t.completed)
+    cur_pct = int(round((cur_done / cur_total) * 100)) if cur_total > 0 else 0
+    cur_meta = resolve_seasonal_rank(user.profile.season_xp)
+    entries_by_code[cur_win.code] = SeasonHistoryEntryOut(
+        season_code=cur_win.code,
+        season_label=cur_win.label,
+        start_date=cur_win.start_date,
+        end_date=cur_win.end_date,
+        is_current=True,
+        season_xp=user.profile.season_xp,
+        rank_number=cur_meta["rank_number"],
+        rank_code=cur_meta["rank_code"],
+        rank_title=cur_meta["rank_title"],
+        sub_level=cur_meta["sub_level"],
+        season_step=cur_meta["season_step"],
+        image_path=cur_meta["image_path"],
+        accent_hex=cur_meta["accent_hex"],
+        tasks_completed=cur_done,
+        tasks_total=cur_total,
+        completion_pct=cur_pct,
+    )
+
+    ordered = sorted(entries_by_code.values(), key=lambda x: x.start_date, reverse=True)
+    highest = max(ordered, key=lambda x: (x.rank_number, x.sub_level, x.season_xp))
+    return SeasonHistoryResponseOut(
+        current_level=level,
+        total_xp=user.profile.xp,
+        highest_rank_number=highest.rank_number,
+        highest_rank_code=highest.rank_code,
+        highest_rank_title=highest.rank_title,
+        seasons=ordered,
+    )
 
 
 @router.get("/me/devices", response_model=list[UserDeviceOut])

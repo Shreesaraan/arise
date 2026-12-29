@@ -251,6 +251,38 @@ export function revokeDevice(token: string, deviceId: string): Promise<void> {
   });
 }
 
+export interface SeasonHistoryEntry {
+  season_code: string;
+  season_label: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+  season_xp: number;
+  rank_number: number;
+  rank_code: string;
+  rank_title: string;
+  sub_level: number;
+  season_step: number;
+  image_path: string;
+  accent_hex: string;
+  tasks_completed: number;
+  tasks_total: number;
+  completion_pct: number;
+}
+
+export interface SeasonHistoryResponse {
+  current_level: number;
+  total_xp: number;
+  highest_rank_number: number;
+  highest_rank_code: string;
+  highest_rank_title: string;
+  seasons: SeasonHistoryEntry[];
+}
+
+export function fetchSeasonHistory(token: string): Promise<SeasonHistoryResponse> {
+  return apiFetch<SeasonHistoryResponse>("/api/v1/users/me/season-history", token);
+}
+
 export function deleteMyAccount(token: string): Promise<AuthHydration> {
   return apiFetch<AuthHydration>("/api/v1/users/me", token, {
     method: "DELETE",

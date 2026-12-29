@@ -7,9 +7,11 @@ from app.core.progression import (
     FINANCE_DAILY_XP_CAP,
     SEASON_TASK_QUALIFY_PCT,
     get_current_season_window,
+    get_season_window_by_code,
     resolve_level_from_xp,
+    resolve_seasonal_rank,
 )
-from app.models.season import OverviewHabit, SeasonalTask, XpLedgerEvent
+from app.models.season import OverviewHabit, SeasonHistory, SeasonalTask, XpLedgerEvent
 from app.models.user import User
 
 ATTRIBUTE_COLUMN_MAP = {
@@ -63,8 +65,55 @@ def evaluate_and_rollover_season(db: Session, user: User, target_season_code: st
         .filter(SeasonalTask.user_id == user.id, SeasonalTask.season_code == old_code)
         .all()
     )
+    tasks_total = len(prior_tasks)
+    completed_count = sum(1 for t in prior_tasks if t.completed)
+    completion_pct = int(round((completed_count / tasks_total) * 100)) if tasks_total > 0 else 0
+
+    if prior_tasks or profile.season_xp > 0:
+        old_win = get_season_window_by_code(old_code) or get_current_season_window(now - timedelta(days=1))
+        rank_meta = resolve_seasonal_rank(profile.season_xp)
+        existing_hist = (
+            db.query(SeasonHistory)
+            .filter(SeasonHistory.user_id == user.id, SeasonHistory.season_code == old_win.code)
+            .first()
+        )
+        if existing_hist:
+            existing_hist.final_season_xp = max(existing_hist.final_season_xp, int(profile.season_xp or 0))
+            existing_hist.rank_number = rank_meta["rank_number"]
+            existing_hist.rank_code = rank_meta["rank_code"]
+            existing_hist.rank_title = rank_meta["rank_title"]
+            existing_hist.sub_level = rank_meta["sub_level"]
+            existing_hist.season_step = rank_meta["season_step"]
+            existing_hist.image_path = rank_meta["image_path"]
+            existing_hist.accent_hex = rank_meta["accent_hex"]
+            existing_hist.tasks_completed = completed_count
+            existing_hist.tasks_total = tasks_total
+            existing_hist.completion_pct = completion_pct
+            existing_hist.archived_at = now
+        else:
+            db.add(
+                SeasonHistory(
+                    user_id=user.id,
+                    season_code=old_win.code,
+                    season_label=old_win.label,
+                    start_date=old_win.start_date,
+                    end_date=old_win.end_date,
+                    final_season_xp=int(profile.season_xp or 0),
+                    rank_number=rank_meta["rank_number"],
+                    rank_code=rank_meta["rank_code"],
+                    rank_title=rank_meta["rank_title"],
+                    sub_level=rank_meta["sub_level"],
+                    season_step=rank_meta["season_step"],
+                    image_path=rank_meta["image_path"],
+                    accent_hex=rank_meta["accent_hex"],
+                    tasks_completed=completed_count,
+                    tasks_total=tasks_total,
+                    completion_pct=completion_pct,
+                    archived_at=now,
+                )
+            )
+
     if prior_tasks:
-        completed_count = sum(1 for t in prior_tasks if t.completed)
         pct = (completed_count / len(prior_tasks)) * 100.0
         if pct >= SEASON_TASK_QUALIFY_PCT:
             profile.consecutive_80pct_seasons += 1

@@ -22,6 +22,7 @@ _INDEX_DDL = (
     "ALTER TABLE quests ADD COLUMN IF NOT EXISTS unit VARCHAR(24) NOT NULL DEFAULT 'sessions'",
     "ALTER TABLE seasonal_tasks ADD COLUMN IF NOT EXISTS metric_key VARCHAR(40) NOT NULL DEFAULT 'fitness_sessions'",
     "CREATE INDEX IF NOT EXISTS ix_seasonal_tasks_user_season_created ON seasonal_tasks (user_id, season_code, created_at)",
+    "CREATE INDEX IF NOT EXISTS ix_season_history_user_start ON season_history (user_id, start_date)",
     "CREATE INDEX IF NOT EXISTS ix_overview_habits_user_created ON overview_habits (user_id, created_at)",
     "CREATE INDEX IF NOT EXISTS ix_habit_logs_user_status_date ON habit_daily_logs (user_id, status, log_date)",
     "CREATE INDEX IF NOT EXISTS ix_xp_ledger_user_date_source ON xp_ledger_events (user_id, event_date, source_type)",
