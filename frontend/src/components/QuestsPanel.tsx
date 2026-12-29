@@ -7,7 +7,6 @@ import {
   Compass,
   Lock,
   Plus,
-  Trash2,
   Trophy,
   X,
 } from "lucide-react";
@@ -16,11 +15,8 @@ import { getCachedData } from "@/lib/cache";
 import {
   QuestsData,
   createQuest,
-  deleteQuest,
-  deleteSeasonalQuest,
   fetchQuests,
 } from "@/lib/modulesApi";
-import { useConfirm } from "./ConfirmDialog";
 
 interface QuestsPanelProps {
   accessToken: string;
@@ -61,7 +57,6 @@ export default function QuestsPanel({
   accessToken,
   onHydrationSync,
 }: QuestsPanelProps) {
-  const confirm = useConfirm();
   const [data, setData] = useState<QuestsData | null>(() =>
     getCachedData<QuestsData>(accessToken, "quests")
   );
@@ -219,24 +214,6 @@ export default function QuestsPanel({
                       <span className="font-mono text-xs font-semibold text-violet-600 dark:text-violet-400">
                         +{q.xp_reward} XP
                       </span>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const ok = await confirm({
-                            title: "Delete quest?",
-                            message: `Delete "${q.title}"? Earned XP from this quest will be reverted if completed.`,
-                            confirmLabel: "Delete",
-                          });
-                          if (!ok) return;
-                          const next = await deleteQuest(accessToken, q.id);
-                          setData(next);
-                          onHydrationSync(next.hydration);
-                        }}
-                        className="cursor-pointer rounded p-1 text-slate-400 hover:text-rose-500"
-                        title="Delete quest"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
                     </div>
                   </div>
 
@@ -323,24 +300,6 @@ export default function QuestsPanel({
                       <span className="font-mono text-xs font-semibold text-violet-600 dark:text-violet-400">
                         +{task.xp_reward} XP
                       </span>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const ok = await confirm({
-                            title: "Delete seasonal quest?",
-                            message: `Delete "${task.title}"? Earned XP will be reverted if completed.`,
-                            confirmLabel: "Delete",
-                          });
-                          if (!ok) return;
-                          const next = await deleteSeasonalQuest(accessToken, task.id);
-                          setData(next);
-                          onHydrationSync(next.hydration);
-                        }}
-                        className="cursor-pointer rounded p-1 text-slate-400 hover:text-rose-500"
-                        title="Delete seasonal quest"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
                     </div>
                   </div>
 

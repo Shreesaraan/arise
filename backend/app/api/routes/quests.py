@@ -274,46 +274,19 @@ def toggle_seasonal_quest(task_id: str, user: User = Depends(get_current_hydrate
 
 
 @router.delete("/seasonal/{task_id}")
-def delete_seasonal_quest(task_id: str, user: User = Depends(get_current_hydrated_user), db: Session = Depends(get_db)):
-    task = db.query(SeasonalTask).filter(SeasonalTask.id == task_id, SeasonalTask.user_id == user.id).first()
-    if not task:
-        raise HTTPException(status_code=404, detail="Seasonal quest not found.")
-    if task.completed:
-        revoke_xp_event(
-            db,
-            user,
-            xp_amount=task.xp_reward,
-            attribute_key=task.attribute_key,
-            attribute_delta=3,
-            source_type="seasonal_task",
-            source_ref_id=task.id,
-        )
-    db.delete(task)
-    db.commit()
-    invalidate_user_cache(
-        db,
-        user.id,
-        include_tasks=True,
-        slots=("quests", "overview", "reports:weekly", "reports:monthly"),
+def delete_seasonal_quest(task_id: str, user: User = Depends(get_current_hydrated_user)):
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Quests are systematic and cannot be deleted or edited manually.",
     )
-    return _serialize_quests(db, user)
 
 
 @router.delete("/{quest_id}")
-def delete_quest(quest_id: str, user: User = Depends(get_current_hydrated_user), db: Session = Depends(get_db)):
-    row = db.query(QuestItem).filter(QuestItem.id == quest_id, QuestItem.user_id == user.id).first()
-    if not row:
-        raise HTTPException(status_code=404, detail="Quest not found.")
-    if row.completed:
-        revoke_xp_event(db, user, xp_amount=row.xp_reward, attribute_key=row.attribute_key, attribute_delta=2, source_type="quest", source_ref_id=row.id)
-    db.delete(row)
-    db.commit()
-    invalidate_user_cache(
-        db,
-        user.id,
-        slots=("quests", "overview", "reports:weekly", "reports:monthly"),
+def delete_quest(quest_id: str, user: User = Depends(get_current_hydrated_user)):
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail="Quests are systematic and cannot be deleted or edited manually.",
     )
-    return _serialize_quests(db, user)
 
 
 @router.post("/{quest_id}/toggle")

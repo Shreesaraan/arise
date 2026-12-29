@@ -272,9 +272,9 @@ def test_productivity_quests_and_reports_pipeline(client: TestClient):
     assert created_q["current_value"] >= 50
     assert custom_q["hydration"]["profile"]["xp"] == xp_after_q0 + 100
 
-    # Deleting that completed quest cleanly revokes its XP
-    after_del = client.delete(f"/api/v1/quests/{created_q['id']}", headers=h).json()
-    assert after_del["hydration"]["profile"]["xp"] == xp_after_q0
+    # Systematic quests cannot be deleted manually
+    assert client.delete(f"/api/v1/quests/{created_q['id']}", headers=h).status_code == 400
+    assert client.delete(f"/api/v1/quests/seasonal/{st_q['id']}", headers=h).status_code == 400
 
     # Reports weekly & monthly
     rw = client.get("/api/v1/reports?period=weekly", headers=h).json()

@@ -2112,7 +2112,7 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
                 type="date"
                 value={txDate}
                 onChange={(e) => setTxDate(e.target.value)}
-                className="min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
+                className="w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
               />
             </div>
             <select

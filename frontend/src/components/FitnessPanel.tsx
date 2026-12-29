@@ -1063,8 +1063,8 @@ export default function FitnessPanel({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 text-xs">
-              <div>
+            <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
+              <div className="min-w-0">
                 <label className="mb-1 block text-[10px] font-medium text-slate-500">
                   Date
                 </label>
@@ -1072,10 +1072,10 @@ export default function FitnessPanel({
                   type="date"
                   value={sessionDate}
                   onChange={(e) => setSessionDate(e.target.value)}
-                  className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
+                  className="w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="mb-1 block text-[10px] font-medium text-slate-500">
                   Duration (hh:mm:ss)
                 </label>
@@ -1084,14 +1084,14 @@ export default function FitnessPanel({
                   placeholder="00:35:00"
                   value={durationText}
                   onChange={(e) => setDurationText(e.target.value)}
-                  className="w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
+                  className="w-full min-w-0 max-w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
                 />
               </div>
             </div>
 
             {logCategory === "run" && (
               <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-[10px] font-medium text-slate-500">
                     Run Distance
                   </label>
@@ -1108,7 +1108,7 @@ export default function FitnessPanel({
                     <option value="others">Others (Custom)</option>
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-[10px] font-medium text-slate-500">
                     Avg Pace (/km)
                   </label>
@@ -1129,7 +1129,7 @@ export default function FitnessPanel({
                     className="col-span-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900"
                   />
                 )}
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-[10px] font-medium text-slate-500">
                     Environment
                   </label>
@@ -1142,7 +1142,7 @@ export default function FitnessPanel({
                     <option>Treadmill</option>
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="mb-1 block text-[10px] font-medium text-slate-500">
                     Run Type
                   </label>
