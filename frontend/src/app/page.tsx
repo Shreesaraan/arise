@@ -90,13 +90,31 @@ export default function HomePage() {
       }
 
       const supabase = createClient();
-      const {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code");
+
+      let {
         data: { session },
       } = await supabase.auth.getSession();
+
+      if (!session && code) {
+        const exchanged = await supabase.auth.exchangeCodeForSession(code);
+        session = exchanged.data.session;
+      }
 
       if (!session) {
         router.replace("/login");
         return;
+      }
+
+      if (code) {
+        params.delete("code");
+        const cleanQs = params.toString();
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${cleanQs ? `?${cleanQs}` : ""}`
+        );
       }
 
       const meta = session.user.user_metadata as Record<string, unknown> | undefined;

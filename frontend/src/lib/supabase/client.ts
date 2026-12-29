@@ -1,4 +1,6 @@
-import { createBrowserClient } from "@supabase/ssr";
+import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
+
+let browserClient: SupabaseClient | null = null;
 
 function getSupabasePublicKey(): string {
   return (
@@ -19,8 +21,22 @@ export function isSupabaseConfigured(): boolean {
   );
 }
 
-export function createClient() {
+export function createClient(): SupabaseClient {
+  if (typeof window !== "undefined" && browserClient) {
+    return browserClient;
+  }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder.supabase.co";
   const key = getSupabasePublicKey() || "placeholder-anon-key";
-  return createBrowserClient(url, key);
+  const client = createSupabaseClient(url, key, {
+    auth: {
+      flowType: "pkce",
+      detectSessionInUrl: typeof window !== "undefined",
+      persistSession: true,
+      autoRefreshToken: typeof window !== "undefined",
+    },
+  });
+  if (typeof window !== "undefined") {
+    browserClient = client;
+  }
+  return client;
 }

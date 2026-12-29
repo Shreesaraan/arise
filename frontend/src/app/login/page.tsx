@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import EnterpriseAuthShell from "@/components/EnterpriseAuthShell";
@@ -17,10 +17,12 @@ export default function LoginPage() {
   const [oauthLoading, setOauthLoading] = useState(false);
   const [showGmailPrompt, setShowGmailPrompt] = useState(false);
   const [gmailPreviewInput, setGmailPreviewInput] = useState("");
-  const [errorMsg, setErrorMsg] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    return new URLSearchParams(window.location.search).get("error");
-  });
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const err = new URLSearchParams(window.location.search).get("error");
+    if (err) setErrorMsg(err);
+  }, []);
 
   const supabaseReady = isSupabaseConfigured();
 

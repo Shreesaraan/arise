@@ -12,7 +12,12 @@ export default function AuthCallbackPage() {
 
     async function handleCallback() {
       const params = new URLSearchParams(window.location.search);
-      const errParam = params.get("error_description") || params.get("error");
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const errParam =
+        params.get("error_description") ||
+        params.get("error") ||
+        hashParams.get("error_description") ||
+        hashParams.get("error");
       if (errParam) {
         router.replace(`/login?error=${encodeURIComponent(errParam)}`);
         return;
@@ -28,24 +33,31 @@ export default function AuthCallbackPage() {
       }
 
       const supabase = createClient();
-      if (code) {
-        const { error } = await supabase.auth.exchangeCodeForSession(code);
-        if (error) {
-          if (active) {
-            router.replace(`/login?error=${encodeURIComponent(error.message)}`);
-          }
-          return;
+
+      // getSession() awaits Supabase client initialization (including detectSessionInUrl PKCE/hash handling)
+      let { data, error } = await supabase.auth.getSession();
+
+      if (!data.session && code) {
+        const exchanged = await supabase.auth.exchangeCodeForSession(code);
+        data = { session: exchanged.data.session };
+        error = exchanged.error;
+      }
+
+      if (!data.session) {
+        // Give any in-flight SIGNED_IN auth state transition a brief moment to settle
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        const retry = await supabase.auth.getSession();
+        data = retry.data;
+        if (!error) error = retry.error;
+      }
+
+      if (error || !data.session) {
+        if (active) {
+          router.replace(
+            `/login?error=${encodeURIComponent(error?.message || "Authentication callback failed")}`
+          );
         }
-      } else {
-        const { data, error } = await supabase.auth.getSession();
-        if (error || !data.session) {
-          if (active) {
-            router.replace(
-              `/login?error=${encodeURIComponent(error?.message || "Authentication callback failed")}`
-            );
-          }
-          return;
-        }
+        return;
       }
 
       document.cookie = "arise_session_token=; path=/; max-age=0";
