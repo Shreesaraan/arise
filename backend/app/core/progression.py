@@ -32,16 +32,16 @@ SEASONAL_RANKS: tuple[SeasonalRankTier, ...] = (
     SeasonalRankTier(2, "D", "Foundation", "/art/rank-d-1.jpg", "#3b82f6"),
     SeasonalRankTier(3, "C", "Rising", "/art/rank-c-1.jpg", "#22d3ee"),
     SeasonalRankTier(4, "B", "Vanguard", "/art/rank-b-1.jpg", "#8b5cf6"),
-    SeasonalRankTier(5, "A", "Awakened", "/art/rank-a.jpg", "#a855f7"),
+    SeasonalRankTier(5, "A", "Awakened", "/art/rank-a-1.jpg", "#a855f7"),
     SeasonalRankTier(6, "S", "Ascendant", "/art/rank-s.jpg", "#f59e0b"),
 )
 
 
 def get_rank_image_path(rank_code: str, sub_level: int = 1) -> str:
-    """Returns rank portrait path, resolving per-level artwork for Ranks E, D, C, and B (1..5)."""
+    """Returns rank portrait path, resolving per-level artwork for Ranks E, D, C, B, and A (1..5)."""
     code = (rank_code or "E").strip().upper()
     lvl = max(1, min(5, int(sub_level or 1)))
-    if code in {"E", "D", "C", "B"}:
+    if code in {"E", "D", "C", "B", "A"}:
         return f"/art/rank-{code.lower()}-{lvl}.jpg"
     for tier in SEASONAL_RANKS:
         if tier.code == code:
