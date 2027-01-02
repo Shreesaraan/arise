@@ -28,13 +28,25 @@ class SeasonalRankTier:
 
 
 SEASONAL_RANKS: tuple[SeasonalRankTier, ...] = (
-    SeasonalRankTier(1, "E", "Awakening", "/art/rank-e.jpg", "#64748b"),
+    SeasonalRankTier(1, "E", "Awakening", "/art/rank-e-1.jpg", "#64748b"),
     SeasonalRankTier(2, "D", "Foundation", "/art/rank-d.jpg", "#3b82f6"),
     SeasonalRankTier(3, "C", "Rising", "/art/rank-c.jpg", "#22d3ee"),
     SeasonalRankTier(4, "A", "Awakened", "/art/rank-a.jpg", "#8b5cf6"),
     SeasonalRankTier(5, "S", "Ascendant", "/art/rank-s.jpg", "#a855f7"),
     SeasonalRankTier(6, "SS", "Transcendent", "/art/rank-ss.jpg", "#f59e0b"),
 )
+
+
+def get_rank_image_path(rank_code: str, sub_level: int = 1) -> str:
+    """Returns rank portrait path, resolving per-level artwork for Rank E (1..5)."""
+    code = (rank_code or "E").strip().upper()
+    lvl = max(1, min(5, int(sub_level or 1)))
+    if code == "E":
+        return f"/art/rank-e-{lvl}.jpg"
+    for tier in SEASONAL_RANKS:
+        if tier.code == code:
+            return tier.image_path
+    return "/art/rank-e-1.jpg"
 
 MAX_SEASON_LEVEL = len(SEASONAL_RANKS) * 5  # 6 ranks x 5 levels = 30 steps
 
@@ -91,7 +103,7 @@ def resolve_seasonal_rank(season_xp: int) -> dict:
         "season_step": step,
         "xp_into_step": 0 if step >= MAX_SEASON_LEVEL else remaining,
         "xp_to_next_step": req_next,
-        "image_path": tier.image_path,
+        "image_path": get_rank_image_path(tier.code, sub_level),
         "accent_hex": tier.accent_hex,
     }
 

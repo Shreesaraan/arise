@@ -34,6 +34,7 @@ import {
   ATTRIBUTE_GUIDE,
   AriseClassMeta,
   INDIAN_CITIES,
+  getRankImagePath,
 } from "@/lib/constants";
 import {
   StravaStatus,
@@ -284,7 +285,7 @@ export default function ProfilePanel({
                     style={{ borderColor: `${entry.accent_hex}44` }}
                   >
                     <img
-                      src={entry.image_path}
+                      src={getRankImagePath(entry.rank_code, entry.sub_level, entry.image_path)}
                       alt={`Rank ${entry.rank_code}`}
                       className="h-16 w-16 shrink-0 rounded-xl border object-cover"
                       style={{ borderColor: entry.accent_hex }}

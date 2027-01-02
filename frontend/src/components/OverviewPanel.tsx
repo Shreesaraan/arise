@@ -15,7 +15,7 @@ import {
   createOverviewHabit,
   toggleOverviewHabit,
 } from "@/lib/api";
-import { ATTRIBUTE_GUIDE } from "@/lib/constants";
+import { ATTRIBUTE_GUIDE, getRankImagePath } from "@/lib/constants";
 import AttributeRadarChart from "./AttributeRadarChart";
 
 interface OverviewPanelProps {
@@ -162,7 +162,7 @@ export default function OverviewPanel({
           }}
         >
           <img
-            src={season.image_path}
+            src={getRankImagePath(season.rank_code, season.sub_level, season.image_path)}
             alt={`Rank ${season.rank_number} ${season.rank_title}`}
             className="h-full w-full object-cover object-top"
           />

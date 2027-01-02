@@ -12,7 +12,7 @@ export const SEASONAL_RANKS: SeasonalRankMeta[] = [
     rankNumber: 1,
     code: "E",
     title: "Awakening",
-    imagePath: "/art/rank-e.jpg",
+    imagePath: "/art/rank-e-1.jpg",
     accentHex: "#64748b",
     outfitSpec: "Dormant potential, everyday hoodie, building foundational discipline.",
   },
@@ -65,6 +65,20 @@ export const SUB_LEVEL_COLORS = [
   { level: 4, label: "Lv 4 · Apex", hex: "#a855f7" },
   { level: 5, label: "Lv 5 · Overload", hex: "#f59e0b" },
 ];
+
+export function getRankImagePath(
+  rankCode: string | undefined,
+  subLevel = 1,
+  fallbackPath?: string
+): string {
+  const code = (rankCode || "E").trim().toUpperCase();
+  const lvl = Math.min(5, Math.max(1, Math.trunc(subLevel || 1)));
+  if (code === "E") {
+    return `/art/rank-e-${lvl}.jpg`;
+  }
+  const found = SEASONAL_RANKS.find((r) => r.code === code);
+  return found?.imagePath || fallbackPath || "/art/rank-e-1.jpg";
+}
 
 export interface AttributeMeta {
   key: "strength" | "vitality" | "discipline" | "focus" | "wisdom" | "wealth";

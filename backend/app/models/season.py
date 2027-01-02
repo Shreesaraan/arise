@@ -118,7 +118,7 @@ class SeasonHistory(Base):
     rank_title: Mapped[str] = mapped_column(String(32), default="Awakening", nullable=False)
     sub_level: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     season_step: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-    image_path: Mapped[str] = mapped_column(String(120), default="/art/rank-e.jpg", nullable=False)
+    image_path: Mapped[str] = mapped_column(String(120), default="/art/rank-e-1.jpg", nullable=False)
     accent_hex: Mapped[str] = mapped_column(String(16), default="#64748b", nullable=False)
     tasks_completed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     tasks_total: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

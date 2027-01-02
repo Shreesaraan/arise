@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { SeasonStatus } from "@/lib/api";
-import { SEASONAL_RANKS, SUB_LEVEL_COLORS } from "@/lib/constants";
+import { SEASONAL_RANKS, SUB_LEVEL_COLORS, getRankImagePath } from "@/lib/constants";
 
 interface CharacterEvolutionCardProps {
   season: SeasonStatus;
@@ -51,7 +51,7 @@ export default function CharacterEvolutionCard({
         )}
 
         <img
-          src={inspectedRank.imagePath}
+          src={getRankImagePath(inspectedRank.code, subLevel, inspectedRank.imagePath)}
           alt={`Rank ${inspectedRank.rankNumber} ${inspectedRank.title}`}
           style={{
             filter: isLocked ? "grayscale(1) brightness(0.35) contrast(1.1)" : "none",

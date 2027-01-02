@@ -167,11 +167,19 @@ def test_season_rank_resets_and_three_consecutive_80pct_grants_30_days(test_ctx)
         json={"name": "Season Player", "user_id_tag": "season_hero", "dob": "2000-08-10", "city": "Coimbatore"},
     )
 
-    # Verify 6 ranks x 5 levels resolution
+    # Verify 6 ranks x 5 levels resolution (including Rank E per-level portraits 1..5)
     r1 = resolve_seasonal_rank(0)
+    r2 = resolve_seasonal_rank(150)
+    r3 = resolve_seasonal_rank(150 + 185)
+    r4 = resolve_seasonal_rank(150 + 185 + 220)
+    r5 = resolve_seasonal_rank(150 + 185 + 220 + 255)
     r6 = resolve_seasonal_rank(100_000)
-    assert (r1["rank_number"], r1["sub_level"]) == (1, 1)
-    assert (r6["rank_number"], r6["sub_level"]) == (6, 5)
+    assert (r1["rank_number"], r1["sub_level"], r1["image_path"]) == (1, 1, "/art/rank-e-1.jpg")
+    assert (r2["rank_number"], r2["sub_level"], r2["image_path"]) == (1, 2, "/art/rank-e-2.jpg")
+    assert (r3["rank_number"], r3["sub_level"], r3["image_path"]) == (1, 3, "/art/rank-e-3.jpg")
+    assert (r4["rank_number"], r4["sub_level"], r4["image_path"]) == (1, 4, "/art/rank-e-4.jpg")
+    assert (r5["rank_number"], r5["sub_level"], r5["image_path"]) == (1, 5, "/art/rank-e-5.jpg")
+    assert (r6["rank_number"], r6["sub_level"], r6["image_path"]) == (6, 5, "/art/rank-ss.jpg")
 
     # Simulate 3 consecutive seasons with >=80% tasks (7/8 tasks)
     with SessionLocal() as db:

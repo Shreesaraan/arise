@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { getCachedData } from "@/lib/cache";
-import { ATTRIBUTE_GUIDE } from "@/lib/constants";
+import { ATTRIBUTE_GUIDE, getRankImagePath } from "@/lib/constants";
 import { runWithOverlay } from "@/lib/loadingBus";
 import {
   FriendCompetitiveProfile,
@@ -174,7 +174,11 @@ export default function FriendsPanel({ accessToken }: FriendsPanelProps) {
             }}
           >
             <img
-              src={character.image_path}
+              src={getRankImagePath(
+                character.rank_code,
+                character.sub_level,
+                character.image_path
+              )}
               alt={`Rank ${character.rank_number} ${character.rank_title}`}
               className="h-full w-full object-cover object-top"
             />

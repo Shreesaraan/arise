@@ -12,6 +12,7 @@ from app.services.response_cache import invalidate_user_cache
 from app.core.progression import (
     BONUS_MEMBERSHIP_DAYS,
     get_current_season_window,
+    get_rank_image_path,
     get_season_window_by_code,
     resolve_level_from_xp,
     resolve_seasonal_rank,
@@ -215,7 +216,7 @@ def get_my_season_history(
             rank_title=row.rank_title,
             sub_level=row.sub_level,
             season_step=row.season_step,
-            image_path=row.image_path,
+            image_path=get_rank_image_path(row.rank_code, row.sub_level),
             accent_hex=row.accent_hex,
             tasks_completed=row.tasks_completed,
             tasks_total=row.tasks_total,
