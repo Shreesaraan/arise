@@ -52,7 +52,7 @@ export const SEASONAL_RANKS: SeasonalRankMeta[] = [
     rankNumber: 6,
     code: "S",
     title: "Ascendant",
-    imagePath: "/art/rank-s.jpg",
+    imagePath: "/art/rank-s-1.jpg",
     accentHex: "#f59e0b",
     outfitSpec: "Peak seasonal mastery, commanding armored aura, sovereign status.",
   },
@@ -73,7 +73,7 @@ export function getRankImagePath(
 ): string {
   const code = (rankCode || "E").trim().toUpperCase();
   const lvl = Math.min(5, Math.max(1, Math.trunc(subLevel || 1)));
-  if (code === "E" || code === "D" || code === "C" || code === "B" || code === "A") {
+  if (code === "E" || code === "D" || code === "C" || code === "B" || code === "A" || code === "S") {
     return `/art/rank-${code.toLowerCase()}-${lvl}.jpg`;
   }
   const found = SEASONAL_RANKS.find((r) => r.code === code);
