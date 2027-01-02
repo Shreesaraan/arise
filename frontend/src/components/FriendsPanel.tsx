@@ -13,8 +13,8 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { Attributes } from "@/lib/api";
 import { getCachedData } from "@/lib/cache";
+import { ATTRIBUTE_GUIDE } from "@/lib/constants";
 import { runWithOverlay } from "@/lib/loadingBus";
 import {
   FriendCompetitiveProfile,
@@ -34,18 +34,7 @@ interface FriendsPanelProps {
   accessToken: string;
 }
 
-const ATTR_META: {
-  key: keyof Attributes;
-  short: string;
-  label: string;
-  accent: string;
-}[] = [
-  { key: "strength", short: "STR", label: "Strength", accent: "from-rose-500 to-orange-400" },
-  { key: "focus", short: "FOC", label: "Focus", accent: "from-sky-500 to-cyan-400" },
-  { key: "discipline", short: "DIS", label: "Discipline", accent: "from-emerald-500 to-teal-400" },
-  { key: "wisdom", short: "WIS", label: "Wisdom", accent: "from-amber-500 to-yellow-400" },
-  { key: "confidence", short: "CON", label: "Confidence", accent: "from-violet-500 to-indigo-400" },
-];
+const ATTR_META = ATTRIBUTE_GUIDE;
 
 export default function FriendsPanel({ accessToken }: FriendsPanelProps) {
   const confirm = useConfirm();

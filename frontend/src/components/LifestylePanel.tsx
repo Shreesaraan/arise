@@ -22,6 +22,7 @@ import {
   toggleLifestyleHabit,
 } from "@/lib/api";
 import { getCachedData } from "@/lib/cache";
+import { ATTRIBUTE_GUIDE } from "@/lib/constants";
 import { useConfirm } from "./ConfirmDialog";
 
 interface LifestylePanelProps {
@@ -456,11 +457,11 @@ export default function LifestylePanel({
                   onChange={(e) => setAttributeKey(e.target.value as keyof Attributes)}
                   className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
                 >
-                  <option value="discipline">Discipline</option>
-                  <option value="strength">Strength</option>
-                  <option value="focus">Focus</option>
-                  <option value="wisdom">Wisdom</option>
-                  <option value="confidence">Confidence</option>
+                  {ATTRIBUTE_GUIDE.map((a) => (
+                    <option key={a.key} value={a.key}>
+                      {a.label} ({a.short})
+                    </option>
+                  ))}
                 </select>
               </label>
 

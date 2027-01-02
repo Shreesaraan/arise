@@ -6,10 +6,11 @@ from pydantic import BaseModel, Field, field_validator
 
 class AttributesOut(BaseModel):
     strength: int
-    focus: int
+    vitality: int
     discipline: int
+    focus: int
     wisdom: int
-    confidence: int
+    wealth: int
 
 
 class SeasonStatusOut(BaseModel):
@@ -194,7 +195,7 @@ class OverviewHabitCreateIn(BaseModel):
     title: str = Field(min_length=1, max_length=140)
     category: str = Field(default="Discipline", max_length=40)
     xp_reward: int = Field(default=25, ge=5, le=50)
-    attribute_key: Literal["strength", "focus", "discipline", "wisdom", "confidence"] = "discipline"
+    attribute_key: Literal["strength", "vitality", "discipline", "focus", "wisdom", "wealth"] = "discipline"
 
 
 class OverviewDashboardOut(BaseModel):

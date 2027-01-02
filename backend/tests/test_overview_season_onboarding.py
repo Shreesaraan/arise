@@ -154,6 +154,8 @@ def test_finance_xp_daily_cap_vs_unrestricted_habits_and_reversal(test_ctx):
         headers={"Authorization": f"Bearer {t1}"},
     ).json()
     assert after_uncheck["hydration"]["profile"]["xp"] == xp_before_uncheck - 30
+    attrs = after_uncheck["hydration"]["profile"]["attributes"]
+    assert set(attrs.keys()) == {"strength", "vitality", "discipline", "focus", "wisdom", "wealth"}
 
 
 def test_season_rank_resets_and_three_consecutive_80pct_grants_30_days(test_ctx):

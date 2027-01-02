@@ -395,9 +395,10 @@ def get_friend_competitive_profile(
         },
         "attributes": {
             "strength": profile.attr_strength,
-            "focus": profile.attr_focus,
+            "vitality": profile.attr_vitality,
             "discipline": profile.attr_discipline,
+            "focus": profile.attr_focus,
             "wisdom": profile.attr_wisdom,
-            "confidence": profile.attr_confidence,
+            "wealth": profile.attr_wealth,
         },
     }

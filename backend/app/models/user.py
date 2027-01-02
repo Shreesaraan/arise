@@ -67,9 +67,11 @@ class UserProfile(Base):
     active_season_code: Mapped[str] = mapped_column(String(16), default="2026-S4", nullable=False)
     season_xp: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     attr_strength: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
+    attr_vitality: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
     attr_focus: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
     attr_discipline: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
     attr_wisdom: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
+    attr_wealth: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
     attr_confidence: Mapped[int] = mapped_column(Integer, default=10, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False

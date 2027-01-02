@@ -279,7 +279,7 @@ def award_finance_xp_guarded(
         source_type="finance",
         source_ref_id=body.entry_ref,
         requested_xp=body.xp_amount,
-        attribute_key="discipline",
+        attribute_key="wealth",
     )
     db.commit()
     invalidate_user_cache(db, user.id)

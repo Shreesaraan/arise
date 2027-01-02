@@ -859,10 +859,11 @@ export interface FriendCompetitiveProfile {
   };
   attributes: {
     strength: number;
-    focus: number;
+    vitality: number;
     discipline: number;
+    focus: number;
     wisdom: number;
-    confidence: number;
+    wealth: number;
   };
 }
 

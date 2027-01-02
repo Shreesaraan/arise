@@ -433,10 +433,11 @@ def serialize_hydration(
             streak_days=user.profile.streak_days,
             attributes=AttributesOut(
                 strength=user.profile.attr_strength,
-                focus=user.profile.attr_focus,
+                vitality=user.profile.attr_vitality,
                 discipline=user.profile.attr_discipline,
+                focus=user.profile.attr_focus,
                 wisdom=user.profile.attr_wisdom,
-                confidence=user.profile.attr_confidence,
+                wealth=user.profile.attr_wealth,
             ),
             season=SeasonStatusOut(
                 season_code=season_win.code,

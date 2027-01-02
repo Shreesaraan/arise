@@ -24,16 +24,16 @@ WEEKLY_STARTER_QUESTS = [
     ("Complete 4 Workout, Run, or Cardio Sessions This Week", "weekly", "fitness_sessions", 4, "sessions", "B", 110, "strength"),
     ("Log 180 Minutes of Deep Work Focus This Week", "weekly", "focus_minutes", 180, "mins", "B", 120, "focus"),
     ("Achieve 85% Habit Consistency Across This Week", "weekly", "habit_consistency_pct", 85, "%", "A", 160, "discipline"),
-    ("Log Expenses on 6 Days This Week", "weekly", "finance_days", 6, "days", "C", 90, "confidence"),
+    ("Log Expenses on 6 Days This Week", "weekly", "finance_days", 6, "days", "C", 90, "wealth"),
     ("Read 75 Pages Across Your Active Books", "weekly", "book_pages", 75, "pages", "B", 115, "wisdom"),
 ]
 
 MONTHLY_STARTER_QUESTS = [
     ("Complete 16 Workouts or Endurance Sessions This Month", "monthly", "fitness_sessions", 16, "sessions", "A", 220, "strength"),
     ("Finish 2 Books This Month", "monthly", "books_completed", 2, "books", "A", 240, "wisdom"),
-    ("Stay Within All Monthly Category Budgets", "monthly", "budgets_within_limit", 100, "%", "A", 210, "discipline"),
+    ("Stay Within All Monthly Category Budgets", "monthly", "budgets_within_limit", 100, "%", "A", 210, "wealth"),
     ("Accumulate 1,200 Minutes (20h) of Deep Work This Month", "monthly", "focus_minutes", 1200, "mins", "S", 300, "focus"),
-    ("Complete Habits on 21 Days This Month", "monthly", "habit_active_days", 21, "days", "S", 280, "confidence"),
+    ("Complete Habits on 21 Days This Month", "monthly", "habit_active_days", 21, "days", "S", 280, "vitality"),
 ]
 
 
@@ -45,7 +45,7 @@ class QuestCreateIn(BaseModel):
     unit: str = Field(default="sessions", max_length=24)
     difficulty_rank: Literal["C", "B", "A", "S"] = "B"
     xp_reward: int = Field(default=120, ge=10, le=500)
-    attribute_key: Literal["strength", "focus", "discipline", "wisdom", "confidence"] = "discipline"
+    attribute_key: Literal["strength", "vitality", "discipline", "focus", "wisdom", "wealth"] = "discipline"
 
 
 def _ensure_quests(db: Session, user_id: str) -> None:

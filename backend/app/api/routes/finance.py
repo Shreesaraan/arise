@@ -401,7 +401,7 @@ def create_transaction(body: TransactionIn, user: User = Depends(get_current_hyd
         source_type="finance",
         source_ref_id=tx.id,
         requested_xp=FINANCE_DAILY_XP_CAP,
-        attribute_key="discipline",
+        attribute_key="wealth",
         attribute_delta=1,
         event_date=body.tx_date,
     )
@@ -448,7 +448,7 @@ def delete_transaction(tx_id: str, user: User = Depends(get_current_hydrated_use
         raise HTTPException(status_code=404, detail="Transaction not found.")
     _apply_tx_effect(db, tx, -1)
     if tx.xp_awarded > 0:
-        revoke_xp_event(db, user, xp_amount=tx.xp_awarded, attribute_key="discipline", attribute_delta=1, source_type="finance", source_ref_id=tx.id)
+        revoke_xp_event(db, user, xp_amount=tx.xp_awarded, attribute_key="wealth", attribute_delta=1, source_type="finance", source_ref_id=tx.id)
     db.delete(tx)
     db.commit()
     invalidate_user_cache(
@@ -484,7 +484,7 @@ def import_transactions(body: TransactionImportBatchIn, user: User = Depends(get
             source_type="finance",
             source_ref_id=tx.id,
             requested_xp=FINANCE_DAILY_XP_CAP,
-            attribute_key="discipline",
+            attribute_key="wealth",
             attribute_delta=1,
             event_date=item.tx_date,
         )

@@ -1,18 +1,13 @@
 "use client";
 
 import { Attributes } from "@/lib/api";
+import { ATTRIBUTE_GUIDE } from "@/lib/constants";
 
 interface AttributeRadarChartProps {
   attributes: Attributes;
 }
 
-const AXES: { key: keyof Attributes; short: string; label: string }[] = [
-  { key: "strength", short: "STR", label: "Strength" },
-  { key: "focus", short: "FOC", label: "Focus" },
-  { key: "discipline", short: "DIS", label: "Discipline" },
-  { key: "wisdom", short: "WIS", label: "Wisdom" },
-  { key: "confidence", short: "CON", label: "Confidence" },
-];
+const AXES = ATTRIBUTE_GUIDE;
 
 export default function AttributeRadarChart({
   attributes,

@@ -43,7 +43,7 @@ class HabitSaveIn(BaseModel):
     target_value: int = Field(default=1, ge=1, le=500)
     unit: str = Field(default="session", max_length=32)
     time_of_day: Literal["Morning", "Afternoon", "Evening", "Anytime"] = "Morning"
-    attribute_key: Literal["strength", "focus", "discipline", "wisdom", "confidence"] = "discipline"
+    attribute_key: Literal["strength", "vitality", "discipline", "focus", "wisdom", "wealth"] = "discipline"
 
 
 class HeatmapCellOut(BaseModel):

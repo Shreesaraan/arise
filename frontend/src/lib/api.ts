@@ -3,10 +3,11 @@ import { inferActionLabel, runTrackedRequest } from "./loadingBus";
 
 export interface Attributes {
   strength: number;
-  focus: number;
+  vitality: number;
   discipline: number;
+  focus: number;
   wisdom: number;
-  confidence: number;
+  wealth: number;
 }
 
 export interface SeasonStatus {
@@ -333,7 +334,7 @@ export async function createOverviewHabit(
     title: string;
     category: string;
     xp_reward: number;
-    attribute_key: "strength" | "focus" | "discipline" | "wisdom" | "confidence";
+    attribute_key: keyof Attributes;
   }
 ): Promise<OverviewDashboard> {
   return setCachedData(

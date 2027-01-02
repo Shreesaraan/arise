@@ -31,6 +31,7 @@ import {
 import { getCachedData } from "@/lib/cache";
 import {
   ARISE_CLASSES,
+  ATTRIBUTE_GUIDE,
   AriseClassMeta,
   INDIAN_CITIES,
 } from "@/lib/constants";
@@ -473,6 +474,68 @@ export default function ProfilePanel({
           </section>
         </div>
       </div>
+
+      {/* Attributes Matrix Guide Table */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800/80 dark:bg-[#0b1120]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+              Attributes Guide
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              How every real-world habit and ARISE module builds your 6 core attributes.
+            </p>
+          </div>
+          <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-0.5 font-mono text-[11px] font-medium text-sky-600 dark:text-cyan-300">
+            6 Life Pillars
+          </span>
+        </div>
+
+        <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">
+          <table className="w-full min-w-[520px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-200/80 bg-slate-50/90 font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-400">
+                <th className="px-3.5 py-2.5">Stat</th>
+                <th className="px-3 py-2.5">Short</th>
+                <th className="px-3.5 py-2.5">Covers Real-World Habits &amp; Modules</th>
+                <th className="px-3.5 py-2.5 text-right">Score</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-200/70 dark:divide-slate-800/80">
+              {ATTRIBUTE_GUIDE.map((attr) => {
+                const score = profile.attributes[attr.key] ?? 10;
+                return (
+                  <tr
+                    key={attr.key}
+                    className="bg-white/60 transition hover:bg-sky-50/60 dark:bg-transparent dark:hover:bg-slate-900/40"
+                  >
+                    <td className="px-3.5 py-2.5 font-semibold text-slate-900 dark:text-white">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`inline-block h-2 w-2 rounded-full bg-gradient-to-r ${attr.accent}`}
+                        />
+                        {attr.label}
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 font-mono font-semibold text-sky-600 dark:text-cyan-400">
+                      {attr.short}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      <span>{attr.covers}</span>
+                      <span className="ml-1.5 inline-block rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                        {attr.modules}
+                      </span>
+                    </td>
+                    <td className="px-3.5 py-2.5 text-right font-mono font-bold text-slate-900 dark:text-white">
+                      {score}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {/* ARISE Classes (Kept Intact with Explanation Modal) */}
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800/80 dark:bg-[#0b1120]">

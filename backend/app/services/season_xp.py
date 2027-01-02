@@ -16,10 +16,12 @@ from app.models.user import User
 
 ATTRIBUTE_COLUMN_MAP = {
     "strength": "attr_strength",
-    "focus": "attr_focus",
+    "vitality": "attr_vitality",
     "discipline": "attr_discipline",
+    "focus": "attr_focus",
     "wisdom": "attr_wisdom",
-    "confidence": "attr_confidence",
+    "wealth": "attr_wealth",
+    "confidence": "attr_wealth",
 }
 
 DEFAULT_SEASONAL_TASKS = [
@@ -28,17 +30,17 @@ DEFAULT_SEASONAL_TASKS = [
     ("Maintain a 45-day daily habit streak", "Lifestyle", "habit_streak", 45, "days", 160, "discipline"),
     ("Finish 40 deep work focus sessions", "Productivity", "focus_sessions", 40, "sessions", 150, "focus"),
     ("Complete 3 non-fiction or skill books", "Learning", "books_completed", 3, "books", 150, "wisdom"),
-    ("Log expenses consistently on 60 days", "Finance", "finance_days", 60, "days", 140, "discipline"),
-    ("Accumulate ₹50,000 across Savings Goals", "Finance", "savings_amount", 50000, "INR", 180, "confidence"),
-    ("Stay active across 12 weeks this season", "Consistency", "active_weeks", 12, "weeks", 140, "wisdom"),
+    ("Log expenses consistently on 60 days", "Finance", "finance_days", 60, "days", 140, "wealth"),
+    ("Accumulate ₹50,000 across Savings Goals", "Finance", "savings_amount", 50000, "INR", 180, "wealth"),
+    ("Stay active across 12 weeks this season", "Consistency", "active_weeks", 12, "weeks", 140, "vitality"),
 ]
 
 DEFAULT_OVERVIEW_HABITS = [
-    ("Morning hydration & sunlight", "Health", 20, "discipline"),
+    ("Morning hydration & sunlight", "Health", 20, "vitality"),
     ("45m strength or cardio training", "Fitness", 40, "strength"),
     ("60m distraction-free deep work", "Discipline", 35, "focus"),
     ("Read 20 pages before sleep", "Learning", 25, "wisdom"),
-    ("Nightly expense log & plan tomorrow", "Discipline", 20, "confidence"),
+    ("Nightly expense log & plan tomorrow", "Finance", 20, "wealth"),
 ]
 
 

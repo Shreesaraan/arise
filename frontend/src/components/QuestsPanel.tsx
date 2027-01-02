@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AuthHydration } from "@/lib/api";
 import { getCachedData } from "@/lib/cache";
+import { ATTRIBUTE_GUIDE } from "@/lib/constants";
 import {
   QuestsData,
   createQuest,
@@ -31,13 +32,13 @@ const METRIC_OPTIONS = [
   { key: "focus_minutes", label: "Deep Work Focus Minutes", unit: "mins", defaultTarget: "180", attr: "focus" },
   { key: "focus_sessions", label: "Deep Work Focus Sessions", unit: "sessions", defaultTarget: "10", attr: "focus" },
   { key: "habit_consistency_pct", label: "Habit Consistency (%)", unit: "%", defaultTarget: "85", attr: "discipline" },
-  { key: "habit_active_days", label: "Active Habit Days", unit: "days", defaultTarget: "21", attr: "discipline" },
+  { key: "habit_active_days", label: "Active Habit Days", unit: "days", defaultTarget: "21", attr: "vitality" },
   { key: "habit_streak", label: "Longest Habit Streak (days)", unit: "days", defaultTarget: "14", attr: "discipline" },
   { key: "book_pages", label: "Pages Read Across Books", unit: "pages", defaultTarget: "100", attr: "wisdom" },
   { key: "books_completed", label: "Books Completed", unit: "books", defaultTarget: "1", attr: "wisdom" },
-  { key: "finance_days", label: "Days with Logged Expenses", unit: "days", defaultTarget: "6", attr: "confidence" },
-  { key: "budgets_within_limit", label: "Budgets Within Limit (%)", unit: "%", defaultTarget: "100", attr: "discipline" },
-  { key: "savings_amount", label: "Total Savings Goals Balance (₹)", unit: "INR", defaultTarget: "25000", attr: "confidence" },
+  { key: "finance_days", label: "Days with Logged Expenses", unit: "days", defaultTarget: "6", attr: "wealth" },
+  { key: "budgets_within_limit", label: "Budgets Within Limit (%)", unit: "%", defaultTarget: "100", attr: "wealth" },
+  { key: "savings_amount", label: "Total Savings Goals Balance (₹)", unit: "INR", defaultTarget: "25000", attr: "wealth" },
 ] as const;
 
 function getWeekRangeLabel(): string {
@@ -445,11 +446,11 @@ export default function QuestsPanel({
                 onChange={(e) => setAttributeKey(e.target.value)}
                 className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
               >
-                <option value="discipline">Discipline</option>
-                <option value="strength">Strength</option>
-                <option value="focus">Focus</option>
-                <option value="wisdom">Wisdom</option>
-                <option value="confidence">Confidence</option>
+                {ATTRIBUTE_GUIDE.map((a) => (
+                  <option key={a.key} value={a.key}>
+                    {a.label} ({a.short})
+                  </option>
+                ))}
               </select>
 
               <input

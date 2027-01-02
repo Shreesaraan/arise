@@ -15,6 +15,7 @@ import {
   createOverviewHabit,
   toggleOverviewHabit,
 } from "@/lib/api";
+import { ATTRIBUTE_GUIDE } from "@/lib/constants";
 import AttributeRadarChart from "./AttributeRadarChart";
 
 interface OverviewPanelProps {
@@ -25,18 +26,7 @@ interface OverviewPanelProps {
   onDashboardUpdated: (next: OverviewDashboard) => void;
 }
 
-const ATTR_META: {
-  key: keyof Attributes;
-  short: string;
-  label: string;
-  accent: string;
-}[] = [
-  { key: "strength", short: "STR", label: "Strength", accent: "from-rose-500 to-orange-400" },
-  { key: "focus", short: "FOC", label: "Focus", accent: "from-sky-500 to-cyan-400" },
-  { key: "discipline", short: "DIS", label: "Discipline", accent: "from-emerald-500 to-teal-400" },
-  { key: "wisdom", short: "WIS", label: "Wisdom", accent: "from-amber-500 to-yellow-400" },
-  { key: "confidence", short: "CON", label: "Confidence", accent: "from-violet-500 to-indigo-400" },
-];
+const ATTR_META = ATTRIBUTE_GUIDE;
 
 export default function OverviewPanel({
   accessToken,
@@ -373,11 +363,11 @@ export default function OverviewPanel({
                   onChange={(e) => setHabitAttr(e.target.value as keyof Attributes)}
                   className="flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs dark:border-slate-700 dark:bg-slate-950"
                 >
-                  <option value="discipline">Discipline</option>
-                  <option value="strength">Strength</option>
-                  <option value="focus">Focus</option>
-                  <option value="wisdom">Wisdom</option>
-                  <option value="confidence">Confidence</option>
+                  {ATTR_META.map((a) => (
+                    <option key={a.key} value={a.key}>
+                      {a.label} ({a.short})
+                    </option>
+                  ))}
                 </select>
                 <input
                   type="number"

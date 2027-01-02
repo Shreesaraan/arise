@@ -66,6 +66,66 @@ export const SUB_LEVEL_COLORS = [
   { level: 5, label: "Lv 5 · Overload", hex: "#f59e0b" },
 ];
 
+export interface AttributeMeta {
+  key: "strength" | "vitality" | "discipline" | "focus" | "wisdom" | "wealth";
+  short: string;
+  label: string;
+  accent: string;
+  covers: string;
+  modules: string;
+}
+
+export const ATTRIBUTE_GUIDE: AttributeMeta[] = [
+  {
+    key: "strength",
+    short: "STR",
+    label: "Strength",
+    accent: "from-rose-500 to-orange-400",
+    covers: "Lifting, workouts, running, cycling, swimming, athletic PRs",
+    modules: "Fitness, Strava, Physical Habits",
+  },
+  {
+    key: "vitality",
+    short: "VIT",
+    label: "Vitality",
+    accent: "from-lime-500 to-emerald-400",
+    covers: "3L water intake, calorie surplus / nutrition, sleep by 11 PM, wake at 6 AM",
+    modules: "Health & Recovery Habits",
+  },
+  {
+    key: "discipline",
+    short: "DIS",
+    label: "Discipline",
+    accent: "from-emerald-500 to-teal-400",
+    covers: "Daily routines, streak consistency, to-do completion, zero skips",
+    modules: "Habits, Overview, Quests",
+  },
+  {
+    key: "focus",
+    short: "FOC",
+    label: "Focus",
+    accent: "from-sky-500 to-cyan-400",
+    covers: "60m deep work blocks, Pomodoro timer sessions, distraction-free study",
+    modules: "Productivity (Focus Timer & Tasks)",
+  },
+  {
+    key: "wisdom",
+    short: "WIS",
+    label: "Wisdom",
+    accent: "from-amber-500 to-yellow-400",
+    covers: "Reading books, skill learning, reviewing weekly/monthly reports",
+    modules: "Productivity (Books), Reports",
+  },
+  {
+    key: "wealth",
+    short: "WLT",
+    label: "Wealth",
+    accent: "from-violet-500 to-indigo-400",
+    covers: "Logging expenses, hitting monthly budgets, savings goals, investments",
+    modules: "Finance, Money Quests",
+  },
+];
+
 export interface AriseClassMeta {
   id: string;
   name: string;
@@ -106,19 +166,19 @@ export const ARISE_CLASSES: AriseClassMeta[] = [
   {
     id: "titan",
     name: "Titan",
-    primaryAttrs: "Strength + Confidence",
+    primaryAttrs: "Strength + Vitality",
     archetypeSummary:
-      "High-output physical powerhouse conquering heavy strength & endurance goals.",
-    playstyleFocus: "Hypertrophy volume, PRs, sports matches & athletic quests",
+      "High-output physical powerhouse pairing heavy training with elite sleep & nutrition recovery.",
+    playstyleFocus: "Hypertrophy volume, PRs, 3L hydration, sleep & athletic quests",
     accentColor: "#06b6d4",
   },
   {
     id: "scholar",
     name: "Scholar",
-    primaryAttrs: "Wisdom + Confidence",
+    primaryAttrs: "Wisdom + Wealth",
     archetypeSummary:
       "Lifelong learner compounding knowledge and long-term financial reserves.",
-    playstyleFocus: "Books read, skill acquisition & savings milestones",
+    playstyleFocus: "Books read, skill acquisition & savings/investment milestones",
     accentColor: "#10b981",
   },
   {
@@ -133,19 +193,19 @@ export const ARISE_CLASSES: AriseClassMeta[] = [
   {
     id: "guardian",
     name: "Guardian",
-    primaryAttrs: "Discipline + Wisdom",
+    primaryAttrs: "Vitality + Wealth",
     archetypeSummary:
-      "Steward of health and wealth who keeps every account and budget on target.",
-    playstyleFocus: "Nightly expense logs, zero overspend & steady savings",
+      "Steward of health and wealth who keeps recovery, budgets, and accounts on target.",
+    playstyleFocus: "Clean nutrition/sleep, nightly expense logs & steady savings",
     accentColor: "#14b8a6",
   },
   {
     id: "sovereign",
     name: "Sovereign",
-    primaryAttrs: "All 5 Attributes Balanced",
+    primaryAttrs: "All 6 Attributes Balanced",
     archetypeSummary:
-      "Rare hybrid mastery achieved when physical, mental, and financial pillars align.",
-    playstyleFocus: "High balanced score across all 5 life pillars",
+      "Rare hybrid mastery achieved when physical, recovery, mental, and financial pillars align.",
+    playstyleFocus: "High balanced score across all 6 life pillars",
     accentColor: "#f59e0b",
   },
 ];
