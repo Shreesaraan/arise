@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import EnterpriseAuthShell from "@/components/EnterpriseAuthShell";
 import { emailLogin, getGoogleOAuthUrl, googlePreviewLogin } from "@/lib/api";
+import { runWithOverlay } from "@/lib/loadingBus";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function LoginPage() {
@@ -36,10 +37,15 @@ export default function LoginPage() {
       const cleanEmail = email.trim().toLowerCase();
       if (supabaseReady) {
         const supabase = createClient();
-        const { error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
-        });
+        const { error } = await runWithOverlay(
+          "Signing in...",
+          () =>
+            supabase.auth.signInWithPassword({
+              email: cleanEmail,
+              password,
+            }),
+          `sb-login:${cleanEmail}`
+        );
         if (!error) {
           document.cookie = "arise_session_token=; path=/; max-age=0";
           document.cookie = "arise_dev_email=; path=/; max-age=0";
@@ -81,13 +87,18 @@ export default function LoginPage() {
     try {
       if (supabaseReady) {
         const supabase = createClient();
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: `${window.location.origin}/auth/callback`,
-            queryParams: { access_type: "offline", prompt: "select_account" },
-          },
-        });
+        const { error } = await runWithOverlay(
+          "Connecting Google Sign-In...",
+          () =>
+            supabase.auth.signInWithOAuth({
+              provider: "google",
+              options: {
+                redirectTo: `${window.location.origin}/auth/callback`,
+                queryParams: { access_type: "offline", prompt: "select_account" },
+              },
+            }),
+          "sb-google-login"
+        );
         if (error) throw new Error(error.message);
         return;
       }

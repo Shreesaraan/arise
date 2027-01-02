@@ -208,9 +208,22 @@ function DashboardAuthShellInner({
 
   if (loading && !dashboard) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-4xl items-center justify-center px-4">
-        <div className="arise-glass rounded-2xl px-6 py-5 text-sm text-slate-600 dark:text-slate-300">
-          Synchronizing ARISE workspace...
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[#050811] px-4 text-slate-200">
+        <div className="flex w-full max-w-xs flex-col items-center gap-4 rounded-3xl border border-sky-400/25 bg-[#0b1120]/95 px-6 py-8 text-center shadow-2xl">
+          <div className="relative flex h-16 w-16 items-center justify-center">
+            <div className="absolute inset-0 animate-spin rounded-full border-2 border-sky-500/25 border-t-sky-400 border-r-cyan-400" />
+            <img
+              src="/logo.png"
+              alt="ARISE"
+              className="h-10 w-10 rounded-xl border border-sky-400/30 object-cover"
+            />
+          </div>
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-white">Synchronizing ARISE workspace...</p>
+            <p className="font-mono text-[11px] text-sky-300/80">
+              Loading your stats, quests &amp; progress
+            </p>
+          </div>
         </div>
       </main>
     );

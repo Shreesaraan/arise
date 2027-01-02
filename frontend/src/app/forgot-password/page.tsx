@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, CheckCircle2, KeyRound, Lock, Mail } from "lucide-react";
 import EnterpriseAuthShell from "@/components/EnterpriseAuthShell";
 import { forgotPasswordRequest, resetPasswordConfirm } from "@/lib/api";
+import { runWithOverlay } from "@/lib/loadingBus";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function ForgotPasswordPage() {
@@ -30,9 +31,14 @@ export default function ForgotPasswordPage() {
       if (supabaseReady) {
         const supabase = createClient();
         if (supabase) {
-          const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-            redirectTo: `${window.location.origin}/auth/callback`,
-          });
+          const { error } = await runWithOverlay(
+            "Sending reset instructions...",
+            () =>
+              supabase.auth.resetPasswordForEmail(cleanEmail, {
+                redirectTo: `${window.location.origin}/auth/callback`,
+              }),
+            `sb-reset:${cleanEmail}`
+          );
           if (!error) {
             setInfoMsg("A password reset link has been sent to your email address.");
             setLoading(false);

@@ -1,35 +1,59 @@
 import { AuthHydration, LifestyleSummary, OverviewDashboard, SeasonalTask, getOrCreateDeviceId } from "./api";
 import { getCachedData, setCachedData } from "./cache";
+import { inferActionLabel, runTrackedRequest } from "./loadingBus";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 
 async function modFetch<T>(
   path: string,
   token: string,
-  init?: RequestInit
+  init?: RequestInit & { silent?: boolean; loadingLabel?: string }
 ): Promise<T> {
-  const { deviceKey, deviceName } = getOrCreateDeviceId();
-  const isLocalDev = token.startsWith("local-dev:");
-  const devEmail = isLocalDev ? token.slice("local-dev:".length) : "";
-  const authHeaders: Record<string, string> = isLocalDev
-    ? { "X-Dev-Email": devEmail }
-    : { Authorization: `Bearer ${token}` };
+  const method = (init?.method || "GET").toUpperCase();
+  const isMutation = method !== "GET";
+  const bodyKey = typeof init?.body === "string" ? init.body : "";
+  const dedupKey = `${method}:${path}:${bodyKey}`;
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders,
-      "X-Device-Id": deviceKey,
-      "X-Device-Name": deviceName,
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "API request failed");
+  const exec = async (): Promise<T> => {
+    const { deviceKey, deviceName } = getOrCreateDeviceId();
+    const isLocalDev = token.startsWith("local-dev:");
+    const devEmail = isLocalDev ? token.slice("local-dev:".length) : "";
+    const authHeaders: Record<string, string> = isLocalDev
+      ? { "X-Dev-Email": devEmail }
+      : { Authorization: `Bearer ${token}` };
+
+    const { silent: _s, loadingLabel: _l, ...fetchInit } = init ?? {};
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...fetchInit,
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+        "X-Device-Id": deviceKey,
+        "X-Device-Name": deviceName,
+        ...(fetchInit.headers ?? {}),
+      },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || "API request failed");
+    }
+    return res.json();
+  };
+
+  if (!isMutation || init?.silent) {
+    return exec();
   }
-  return res.json();
+
+  return runTrackedRequest(
+    {
+      key: dedupKey,
+      label: init?.loadingLabel ?? inferActionLabel(method, path),
+      showOverlay: true,
+      deduplicate: true,
+      reportError: true,
+    },
+    exec
+  );
 }
 
 // ---------------- FITNESS ----------------
@@ -486,14 +510,14 @@ export const getInvestmentCatalog = (
     token
   );
 
-export const refreshInvestmentPrices = async (token: string) =>
+export const refreshInvestmentPrices = async (token: string, silent = false) =>
   setCachedData(
     token,
     "finance",
     await modFetch<FinanceData & { nav_updated_count?: number }>(
       "/api/v1/finance/investments/refresh-prices",
       token,
-      { method: "POST" }
+      { method: "POST", silent }
     )
   );
 

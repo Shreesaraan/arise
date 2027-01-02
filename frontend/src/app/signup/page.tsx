@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import EnterpriseAuthShell from "@/components/EnterpriseAuthShell";
 import { emailSignup, getGoogleOAuthUrl, googlePreviewLogin } from "@/lib/api";
+import { runWithOverlay } from "@/lib/loadingBus";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
 export default function SignupPage() {
@@ -30,13 +31,18 @@ export default function SignupPage() {
     try {
       if (supabaseReady) {
         const supabase = createClient();
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: `${window.location.origin}/auth/callback`,
-            queryParams: { access_type: "offline", prompt: "select_account" },
-          },
-        });
+        const { error } = await runWithOverlay(
+          "Connecting Google Sign-Up...",
+          () =>
+            supabase.auth.signInWithOAuth({
+              provider: "google",
+              options: {
+                redirectTo: `${window.location.origin}/auth/callback`,
+                queryParams: { access_type: "offline", prompt: "select_account" },
+              },
+            }),
+          "sb-google-signup"
+        );
         if (error) throw new Error(error.message);
         return;
       }
@@ -78,14 +84,19 @@ export default function SignupPage() {
       if (supabaseReady) {
         const supabase = createClient();
         if (supabase) {
-          const { data, error } = await supabase.auth.signUp({
-            email: cleanEmail,
-            password,
-            options: {
-              data: { full_name: fullName.trim() },
-              emailRedirectTo: `${window.location.origin}/auth/callback`,
-            },
-          });
+          const { data, error } = await runWithOverlay(
+            "Creating account...",
+            () =>
+              supabase.auth.signUp({
+                email: cleanEmail,
+                password,
+                options: {
+                  data: { full_name: fullName.trim() },
+                  emailRedirectTo: `${window.location.origin}/auth/callback`,
+                },
+              }),
+            `sb-signup:${cleanEmail}`
+          );
           if (error) throw error;
           if (data.session) {
             router.push("/");

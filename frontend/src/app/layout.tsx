@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import GlobalLoadingOverlay from "@/components/GlobalLoadingOverlay";
 import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -37,6 +38,7 @@ export default function RootLayout({
     <html lang="en" className="dark" suppressHydrationWarning>
       <body className="min-h-screen bg-slate-50 text-slate-900 antialiased dark:bg-[#050811] dark:text-slate-100">
         <PwaRegister />
+        <GlobalLoadingOverlay />
         {children}
       </body>
     </html>

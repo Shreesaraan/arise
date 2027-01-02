@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Activity, Briefcase, Dumbbell, Timer, TrendingUp, Wallet } from "lucide-react";
 import { AuthHydration } from "@/lib/api";
 import { getCachedData } from "@/lib/cache";
+import { runWithOverlay } from "@/lib/loadingBus";
 import { ReportsData, fetchReports } from "@/lib/modulesApi";
 
 interface ReportsPanelProps {
@@ -29,10 +30,16 @@ export default function ReportsPanel({
   useEffect(() => {
     const cached = getCachedData<ReportsData>(accessToken, `reports:${period}`);
     if (cached) setData(cached);
-    fetchReports(accessToken, period).then((res) => {
-      setData(res);
-      onHydrationSync(res.hydration);
-    });
+    const load = () =>
+      fetchReports(accessToken, period).then((res) => {
+        setData(res);
+        onHydrationSync(res.hydration);
+      });
+    if (!cached) {
+      runWithOverlay("Loading report...", load, `reports:${period}`).catch(() => {});
+    } else {
+      load().catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken, period]);
 

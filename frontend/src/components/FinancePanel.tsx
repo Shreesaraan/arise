@@ -347,7 +347,7 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
       markCooldown(accessToken, "finance_prices");
       setRefreshingPrices(true);
       try {
-        const next = await refreshInvestmentPrices(accessToken);
+        const next = await refreshInvestmentPrices(accessToken, true);
         if (active) {
           setData(next);
           onHydrationSync(next.hydration);
@@ -1742,7 +1742,7 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
                       onClick={async () => {
                         setRefreshingPrices(true);
                         try {
-                          const next = await refreshInvestmentPrices(accessToken);
+                          const next = await refreshInvestmentPrices(accessToken, false);
                           setData(next);
                           setLastSyncedAt(
                             new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })

@@ -1,4 +1,5 @@
 import { setCachedData } from "./cache";
+import { inferActionLabel, runTrackedRequest } from "./loadingBus";
 
 export interface Attributes {
   strength: number;
@@ -164,31 +165,54 @@ export function getOrCreateDeviceId(): {
 async function apiFetch<T>(
   path: string,
   token: string,
-  init?: RequestInit
+  init?: RequestInit & { silent?: boolean; loadingLabel?: string }
 ): Promise<T> {
-  const { deviceKey, deviceName } = getOrCreateDeviceId();
-  const isLocalDev = token.startsWith("local-dev:");
-  const devEmail = isLocalDev ? token.slice("local-dev:".length) : "";
-  const authHeaders: Record<string, string> = isLocalDev
-    ? { "X-Dev-Email": devEmail }
-    : { Authorization: `Bearer ${token}` };
+  const method = (init?.method || "GET").toUpperCase();
+  const isMutation = method !== "GET";
+  const bodyKey = typeof init?.body === "string" ? init.body : "";
+  const dedupKey = `${method}:${path}:${bodyKey}`;
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders,
-      "X-Device-Id": deviceKey,
-      "X-Device-Name": deviceName,
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "API request failed");
+  const exec = async (): Promise<T> => {
+    const { deviceKey, deviceName } = getOrCreateDeviceId();
+    const isLocalDev = token.startsWith("local-dev:");
+    const devEmail = isLocalDev ? token.slice("local-dev:".length) : "";
+    const authHeaders: Record<string, string> = isLocalDev
+      ? { "X-Dev-Email": devEmail }
+      : { Authorization: `Bearer ${token}` };
+
+    const { silent: _s, loadingLabel: _l, ...fetchInit } = init ?? {};
+    const res = await fetch(`${API_BASE}${path}`, {
+      ...fetchInit,
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+        "X-Device-Id": deviceKey,
+        "X-Device-Name": deviceName,
+        ...(fetchInit.headers ?? {}),
+      },
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || "API request failed");
+    }
+    if (res.status === 204) return undefined as T;
+    return res.json();
+  };
+
+  if (!isMutation || init?.silent) {
+    return exec();
   }
-  if (res.status === 204) return undefined as T;
-  return res.json();
+
+  return runTrackedRequest(
+    {
+      key: dedupKey,
+      label: init?.loadingLabel ?? inferActionLabel(method, path),
+      showOverlay: true,
+      deduplicate: true,
+      reportError: true,
+    },
+    exec
+  );
 }
 
 export function syncAuthSession(token: string): Promise<AuthHydration> {
@@ -475,21 +499,33 @@ export interface EmailAuthResponse {
 }
 
 async function publicAuthFetch<T>(path: string, body: Record<string, unknown>): Promise<T> {
-  const { deviceKey, deviceName } = getOrCreateDeviceId();
-  const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-Device-Id": deviceKey,
-      "X-Device-Name": deviceName,
+  const payload = JSON.stringify(body);
+  return runTrackedRequest(
+    {
+      key: `POST:${path}:${payload}`,
+      label: inferActionLabel("POST", path),
+      showOverlay: true,
+      deduplicate: true,
+      reportError: false,
     },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(err.detail || "Authentication request failed");
-  }
-  return res.json();
+    async () => {
+      const { deviceKey, deviceName } = getOrCreateDeviceId();
+      const res = await fetch(`${API_BASE}${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Device-Id": deviceKey,
+          "X-Device-Name": deviceName,
+        },
+        body: payload,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: res.statusText }));
+        throw new Error(err.detail || "Authentication request failed");
+      }
+      return res.json();
+    }
+  );
 }
 
 export const emailSignup = (payload: {

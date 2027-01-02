@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { Attributes } from "@/lib/api";
 import { getCachedData } from "@/lib/cache";
+import { runWithOverlay } from "@/lib/loadingBus";
 import {
   FriendCompetitiveProfile,
   FriendSummary,
@@ -89,7 +90,11 @@ export default function FriendsPanel({ accessToken }: FriendsPanelProps) {
     setLoadingFriend(true);
     setNotice(null);
     try {
-      const profile = await fetchFriendProfile(accessToken, friendUserId);
+      const profile = await runWithOverlay(
+        "Loading profile...",
+        () => fetchFriendProfile(accessToken, friendUserId),
+        `friend-profile:${friendUserId}`
+      );
       setSelectedFriend(profile);
     } catch (err) {
       setNotice(err instanceof Error ? err.message : "Unable to load friend profile.");
