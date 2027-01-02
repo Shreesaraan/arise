@@ -252,6 +252,17 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
   const [txType, setTxType] = useState<"expense" | "income" | "transfer">("expense");
   const [txAmount, setTxAmount] = useState("");
   const [txCategory, setTxCategory] = useState("Food & Dining");
+  const [txCustomCategory, setTxCustomCategory] = useState("");
+  const [customCategories, setCustomCategories] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
+    try {
+      const raw = window.localStorage.getItem("arise_finance_custom_categories");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string" && x.trim().length > 0) : [];
+    } catch {
+      return [];
+    }
+  });
   const [txAccountId, setTxAccountId] = useState("");
   const [txToAccountId, setTxToAccountId] = useState("");
   const [txDate, setTxDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -518,11 +529,46 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
       ? "Custom"
       : formatYearMonthLabel(insightRange.slice(3));
 
+  const availableCategories = useMemo(() => {
+    const merged = [...TX_CATEGORIES];
+    const seen = new Set(merged.map((c) => c.toLowerCase()));
+    const appendIfNew = (cat?: string | null) => {
+      const clean = (cat ?? "").trim();
+      if (!clean || clean === "__others__") return;
+      const lower = clean.toLowerCase();
+      if (!seen.has(lower)) {
+        seen.add(lower);
+        merged.push(clean);
+      }
+    };
+    customCategories.forEach(appendIfNew);
+    data?.transactions.forEach((t) => appendIfNew(t.category));
+    data?.budgets.forEach((b) => appendIfNew(b.category));
+    importDrafts.forEach((d) => appendIfNew(d.category));
+    return merged;
+  }, [customCategories, data?.transactions, data?.budgets, importDrafts]);
+
+  function rememberCustomCategory(cat: string) {
+    const clean = cat.trim();
+    if (!clean || clean === "__others__") return;
+    setCustomCategories((prev) => {
+      if (prev.some((c) => c.toLowerCase() === clean.toLowerCase())) return prev;
+      const next = [...prev, clean];
+      try {
+        window.localStorage.setItem("arise_finance_custom_categories", JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }
+
   function openNewTx(defaultType: "expense" | "income" | "transfer" = "expense", toAccId = "") {
     setEditingTx(null);
     setTxType(defaultType);
     setTxAmount("");
     setTxCategory(defaultType === "income" ? "Salary" : defaultType === "transfer" ? "Transfer" : "Food & Dining");
+    setTxCustomCategory("");
     setTxAccountId(data?.accounts[0]?.id ?? "");
     setTxToAccountId(toAccId || (data?.accounts[1]?.id ?? data?.accounts[0]?.id ?? ""));
     setTxDate(new Date().toISOString().slice(0, 10));
@@ -536,7 +582,11 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
     setEditingTx(tx);
     setTxType(tx.tx_type);
     setTxAmount(String(tx.amount));
+    if (tx.category && !availableCategories.some((c) => c.toLowerCase() === tx.category.toLowerCase())) {
+      rememberCustomCategory(tx.category);
+    }
     setTxCategory(tx.category);
+    setTxCustomCategory("");
     setTxAccountId(tx.account_id ?? data?.accounts[0]?.id ?? "");
     setTxToAccountId(tx.to_account_id ?? "");
     setTxDate(tx.tx_date);
@@ -550,12 +600,19 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
     e.preventDefault();
     const amt = parseFloat(txAmount);
     if (!amt || amt <= 0) return;
+    const resolvedCategory = (
+      txCategory === "__others__" ? txCustomCategory : txCategory
+    ).trim();
+    if (!resolvedCategory) return;
+    if (txCategory === "__others__") {
+      rememberCustomCategory(resolvedCategory);
+    }
     const next = await saveFinanceTx(
       accessToken,
       {
         tx_type: txType,
         amount: amt,
-        category: txCategory,
+        category: resolvedCategory,
         account_id: txAccountId || null,
         to_account_id: txType === "transfer" ? txToAccountId || null : null,
         tx_date: txDate,
@@ -567,6 +624,7 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
     );
     setData(next);
     onHydrationSync(next.hydration);
+    setTxCustomCategory("");
     setTxModalOpen(false);
   }
 
@@ -1032,8 +1090,8 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
                 onChange={(e) => setBudgetCat(e.target.value)}
                 className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
               >
-                {TX_CATEGORIES.map((c) => (
-                  <option key={c}>{c}</option>
+                {availableCategories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
                 ))}
               </select>
               <input
@@ -1276,7 +1334,7 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
               className="rounded-full border border-slate-200 bg-white px-3 py-1.5 font-medium dark:border-slate-800 dark:bg-[#0b1120]"
             >
               <option value="all">Categories</option>
-              {TX_CATEGORIES.map((c) => (
+              {availableCategories.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
@@ -2101,12 +2159,16 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
             <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
               <select
                 value={txCategory}
-                onChange={(e) => setTxCategory(e.target.value)}
+                onChange={(e) => {
+                  setTxCategory(e.target.value);
+                  if (e.target.value !== "__others__") setTxCustomCategory("");
+                }}
                 className="box-border block w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900"
               >
-                {TX_CATEGORIES.map((c) => (
-                  <option key={c}>{c}</option>
+                {availableCategories.map((c) => (
+                  <option key={c} value={c}>{c}</option>
                 ))}
+                <option value="__others__">Others</option>
               </select>
               <input
                 type="date"
@@ -2115,6 +2177,16 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
                 className="box-border block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 [&::-webkit-date-and-time-value]:text-left dark:border-slate-800 dark:bg-slate-900"
               />
             </div>
+            {txCategory === "__others__" && (
+              <input
+                type="text"
+                required
+                placeholder="Enter custom category (e.g. Healthcare)"
+                value={txCustomCategory}
+                onChange={(e) => setTxCustomCategory(e.target.value)}
+                className="w-full rounded-xl border border-emerald-500/40 bg-slate-50 px-3 py-2 text-xs outline-none focus:border-emerald-500 dark:bg-slate-900"
+              />
+            )}
             <select
               value={txAccountId}
               onChange={(e) => setTxAccountId(e.target.value)}
@@ -2213,20 +2285,30 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
                   <select
                     value={row.category}
                     onChange={(e) => {
+                      if (e.target.value === "__others__") {
+                        const entered = window.prompt("Enter custom category name:")?.trim();
+                        if (!entered) return;
+                        rememberCustomCategory(entered);
+                        const copy = [...importDrafts];
+                        copy[idx].category = entered;
+                        setImportDrafts(copy);
+                        return;
+                      }
                       const copy = [...importDrafts];
                       copy[idx].category = e.target.value;
                       setImportDrafts(copy);
                     }}
                     className="rounded-lg border px-2 py-1.5 dark:border-slate-800 dark:bg-slate-900"
                   >
-                    {!TX_CATEGORIES.includes(row.category) && (
+                    {!availableCategories.includes(row.category) && (
                       <option value={row.category}>{row.category}</option>
                     )}
-                    {TX_CATEGORIES.map((c) => (
+                    {availableCategories.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
                     ))}
+                    <option value="__others__">Others</option>
                   </select>
                   <select
                     value={row.account_id}
@@ -2283,6 +2365,9 @@ export default function FinancePanel({ accessToken, onHydrationSync }: FinancePa
               <button
                 type="button"
                 onClick={async () => {
+                  importDrafts.forEach((d) => {
+                    if (!TX_CATEGORIES.includes(d.category)) rememberCustomCategory(d.category);
+                  });
                   const next = await importFinanceTxs(accessToken, importDrafts);
                   setData(next);
                   onHydrationSync(next.hydration);
