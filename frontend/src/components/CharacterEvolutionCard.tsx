@@ -54,19 +54,21 @@ export default function CharacterEvolutionCard({
           src={getRankImagePath(inspectedRank.code, subLevel, inspectedRank.imagePath)}
           alt={`Rank ${inspectedRank.rankNumber} ${inspectedRank.title}`}
           style={{
-            filter: isLocked ? "grayscale(1) brightness(0.35) contrast(1.1)" : "none",
+            filter: isLocked ? "blur(3px)" : "none",
           }}
-          className="relative z-[1] h-full w-full object-cover object-top"
+          className={`relative z-[1] h-full w-full object-cover object-top transition-transform duration-300 ${
+            isLocked ? "scale-[1.03]" : ""
+          }`}
         />
 
-        <div className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#090b0e] via-[#090b0e]/20 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 z-[2] bg-gradient-to-t from-[#090b0e]/85 via-transparent to-transparent" />
 
         {isLocked && (
-          <div className="absolute inset-0 z-[3] flex flex-col items-center justify-center bg-black/50 p-4 text-center backdrop-blur-[2px]">
-            <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-slate-900/90">
-              <Lock className="h-4 w-4 text-slate-200" />
+          <div className="pointer-events-none absolute inset-0 z-[3] flex flex-col items-center justify-center p-4 text-center">
+            <div className="mb-1.5 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-slate-950/70 shadow-lg">
+              <Lock className="h-5 w-5 text-white" />
             </div>
-            <p className="text-xs font-medium text-white">
+            <p className="rounded-full bg-slate-950/65 px-3 py-1 text-xs font-medium text-white shadow">
               Unlocks at Rank {inspectedRank.rankNumber} · Level {subLevel}
             </p>
           </div>
