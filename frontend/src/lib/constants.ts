@@ -1,6 +1,6 @@
 export interface SeasonalRankMeta {
   rankNumber: 1 | 2 | 3 | 4 | 5 | 6;
-  code: "E" | "D" | "C" | "A" | "S" | "SS";
+  code: "E" | "D" | "C" | "B" | "A" | "S";
   title: string;
   imagePath: string;
   accentHex: string;
@@ -34,27 +34,27 @@ export const SEASONAL_RANKS: SeasonalRankMeta[] = [
   },
   {
     rankNumber: 4,
-    code: "A",
-    title: "Awakened",
-    imagePath: "/art/rank-a.jpg",
+    code: "B",
+    title: "Vanguard",
+    imagePath: "/art/rank-b-1.jpg",
     accentHex: "#8b5cf6",
-    outfitSpec: "Sculpted physique, battle coat, storming cyan-violet aura.",
+    outfitSpec: "Armored trench coat, metallic pauldrons, surging violet-cyan aura.",
   },
   {
     rankNumber: 5,
-    code: "S",
-    title: "Ascendant",
-    imagePath: "/art/rank-s.jpg",
+    code: "A",
+    title: "Awakened",
+    imagePath: "/art/rank-a.jpg",
     accentHex: "#a855f7",
-    outfitSpec: "Commanding armored trench, high-pressure astral energy.",
+    outfitSpec: "Sculpted physique, battle coat, storming cyan-violet aura.",
   },
   {
     rankNumber: 6,
-    code: "SS",
-    title: "Transcendent",
-    imagePath: "/art/rank-ss.jpg",
+    code: "S",
+    title: "Ascendant",
+    imagePath: "/art/rank-s.jpg",
     accentHex: "#f59e0b",
-    outfitSpec: "Peak seasonal mastery, sovereign golden-violet aura.",
+    outfitSpec: "Peak seasonal mastery, commanding armored aura, sovereign status.",
   },
 ];
 
@@ -73,7 +73,7 @@ export function getRankImagePath(
 ): string {
   const code = (rankCode || "E").trim().toUpperCase();
   const lvl = Math.min(5, Math.max(1, Math.trunc(subLevel || 1)));
-  if (code === "E" || code === "D" || code === "C") {
+  if (code === "E" || code === "D" || code === "C" || code === "B") {
     return `/art/rank-${code.toLowerCase()}-${lvl}.jpg`;
   }
   const found = SEASONAL_RANKS.find((r) => r.code === code);
